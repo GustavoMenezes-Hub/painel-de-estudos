@@ -1,3 +1,11 @@
+.materias-page select {
+  width: 100%; min-width: 0; max-width: 24rem; min-height: 44px; padding: 8px 12px;
+  font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 10px;
+}
+.materia-aparencia { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
+.resumo-materia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 16px; }
+.resumo-materia dt { font-size: .9rem; }
+.resumo-materia dd { margin: 5px 0 0; font-weight: 700; }
 .materias-page {
   display: grid;
   gap: 20px;

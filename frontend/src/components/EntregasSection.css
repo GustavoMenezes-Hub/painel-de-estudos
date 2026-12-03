@@ -1,3 +1,26 @@
+.entregas-filtros {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px; min-width: 0; margin: 0; padding: 14px;
+  border: 1px solid var(--line); border-radius: 14px;
+}
+.entregas-filtros legend { font-weight: 700; padding-inline: 5px; }
+.entregas-filtros :is(select, input) {
+  width: 100%; min-width: 0; min-height: 42px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 8px; font: inherit; color: inherit; background: white;
+}
+[data-tema="escuro"] .entregas-filtros input { background: var(--campo); color: var(--texto); }
+.entregas-filtros .entregas-section__actions { grid-column: 1 / -1; }
+.prazo-entrega { display: inline-block; border-radius: 8px; padding: 3px 8px; font-size: .9rem; }
+.prazo-atrasada { background: #fbe2e5; color: #85283a; }
+.prazo-hoje { background: #ffe2cb; color: #79350b; }
+.prazo-proxima { background: #fff1c4; color: #624d12; }
+.prazo-neutro { background: #e5edf6; color: #30475f; }
+.prazo-concluida { background: #daf2e6; color: #18583e; }
+[data-tema="escuro"] .prazo-atrasada { background: #542738; color: #ffdae4; }
+[data-tema="escuro"] .prazo-hoje { background: #593622; color: #ffdbbc; }
+[data-tema="escuro"] .prazo-proxima { background: #534521; color: #ffebac; }
+[data-tema="escuro"] .prazo-neutro { background: var(--menu); color: var(--texto); }
+[data-tema="escuro"] .prazo-concluida { background: #184c39; color: #c6f4df; }
 .entregas-section,
 .entregas-section__list {
   display: grid;

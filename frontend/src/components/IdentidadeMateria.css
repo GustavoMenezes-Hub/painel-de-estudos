@@ -1,0 +1,9 @@
+.marca-materia { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; flex: none; vertical-align: middle; border-radius: 9px; margin-inline-end: .4rem; }
+.marca-azul { color: #134c88; background: #dbedff; }
+.marca-violeta { color: #56358a; background: #ede2ff; }
+.marca-verde { color: #145e45; background: #d5f5e5; }
+.marca-laranja { color: #7d400a; background: #ffe5c7; }
+.marca-rosa { color: #89305a; background: #ffdeed; }
+.seletor-com-marca { display: flex; align-items: flex-end; gap: .3rem; }
+.seletor-com-marca > .field { flex: 1; min-width: 0; }
+.seletor-com-marca > .marca-materia { margin-block-end: .45rem; }

@@ -45,6 +45,41 @@
   text-decoration: none;
 }
 
+.painel-grupos, .painel-estudos {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.painel-estudos { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.painel-page, .painel-page__pendencias, .painel-page__lista li > div { min-width: 0; }
+.painel-page__pendencias { align-content: start; overflow-wrap: anywhere; }
+.painel-mes { font-size: 1.12rem; }
+.painel-grafico { display: flex; gap: 2px; min-width: 0; }
+.painel-coluna { flex: 1; min-width: 0; }
+.painel-coluna small { display: block; font-size: .68rem; min-height: 1em; }
+.painel-trilho {
+  height: 7rem; display: flex; align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+}
+.painel-trilho span { width: 100%; background: var(--destaque, #2163a1); }
+.painel-trilho.futuro { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px); }
+.painel-page summary { cursor: pointer; padding-block: .45rem; }
+.painel-page table { width: 100%; margin-top: .5rem; border-collapse: collapse; }
+.painel-page :is(td, th) { text-align: left; padding: .3rem; border-bottom: 1px solid var(--line); }
+.painel-page progress { width: 100%; accent-color: var(--teal); }
+.painel-meta-form, .painel-duracao label { display: grid; gap: 8px; }
+.painel-duracao { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.painel-meta-form :is(select, input) {
+  width: 100%; min-width: 0; font: inherit; padding: .55rem; border: 1px solid var(--line);
+  border-radius: 8px; color: inherit; background: var(--campo, white);
+}
+@media (max-width: 760px) {
+  .painel-grupos, .painel-estudos { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 390px) {
+  .painel-coluna:nth-child(10n + 5) small { visibility: hidden; }
+}
 .painel-page p,
 .painel-page h2,
 .painel-page h3 {

@@ -1,0 +1,56 @@
+/* A paleta clara continua definida nos estilos originais das páginas. */
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #101b2a;
+  --superficie: #192b40;
+  --campo: #102135;
+  --menu: #1b3c61;
+  --selecao: #245487;
+  --texto: #f1f6ff;
+  --muted: #c2d3e8;
+  --line: #536b86;
+  --destaque: #a6d3ff;
+  --danger: #ffb7c1;
+  --teal: #9acaff;
+  background: var(--fundo);
+  color: var(--texto);
+}
+[data-tema="escuro"] body { background: var(--fundo); color: var(--texto); }
+[data-tema="escuro"] :is(.topbar, .panel, .modal, .empty-state, .estudo-card, .materias-page__form,
+  .materias-page__item, .painel-page__pendencias, .painel-page__totais > div, .entregas-section__form,
+  .entregas-section__list li) {
+  background: var(--superficie); color: var(--texto); border-color: var(--line);
+}
+[data-tema="escuro"] :is(.sidebar, .account, .topbar__title, .panel__icon, .empty-state > span) {
+  background: var(--menu); color: var(--texto);
+}
+[data-tema="escuro"] .sidebar :is(a, button):is(:hover, .active) { background: var(--selecao); color: white; }
+[data-tema="escuro"] .estudo { color: var(--texto); }
+[data-tema="escuro"] :is(.painel-page h2, .painel-page h3, .painel-page__totais dd, .materias-page h2,
+  .materias-page__back, .entregas-section__heading h2, .entregas-section__title, .estudo h2, .estudo h3,
+  .estudo-link, .input-action, .icon-btn) { color: var(--destaque); }
+[data-tema="escuro"] :is(.field label, .panel .field label) { color: var(--texto); }
+[data-tema="escuro"] :is(.input-wrap input, .panel .input-wrap input, .app-shell select, .app-shell textarea) {
+  background: var(--campo); border-color: var(--line); color: var(--texto);
+}
+[data-tema="escuro"] :is(.estudo small, .estudo time, .field__hint, .panel .field__hint, .modal p,
+  .panel__heading p, .topbar__title p, .account small) { color: var(--muted); }
+[data-tema="escuro"] .btn.primary { background: var(--destaque); color: #0e2946; }
+[data-tema="escuro"] .btn.primary:hover { background: #d5eaff; color: #0e2946; }
+[data-tema="escuro"] .btn.secondary { background: var(--menu); color: var(--texto); border-color: var(--line); }
+[data-tema="escuro"] .btn.secondary:hover { background: var(--selecao); }
+[data-tema="escuro"] .btn.danger { background: #502936; color: #ffdae0; border: 1px solid #a06775; }
+[data-tema="escuro"] :is(.field__error, .estudo-perigo) { color: var(--danger); }
+[data-tema="escuro"] .feedback--error { color: #ffe3e7; background: #532738; border-color: #a06775; }
+[data-tema="escuro"] .feedback--success { color: #d1ffe9; background: #164c3a; border-color: #548a71; }
+[data-tema="escuro"] .estudo-relogio h2 { color: white; }
+[data-tema="escuro"] .estudo-historico li { border-color: var(--line); }
+[data-tema="escuro"] :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--destaque); outline-offset: 2px;
+}
+[data-tema="escuro"] .estudo-status.pendente_revisao { background: #503d1d; color: #ffe1a1; }
+[data-tema="escuro"] .estudo-status.iniciar_estudo { background: var(--menu); color: #d5eaff; }
+[data-tema="escuro"] .estudo-status.estudada { background: #174b3b; color: #c2f9db; }
+@media (max-width: 520px) {
+  [data-tema="escuro"] .topbar__title { background: transparent; color: var(--texto); }
+}
