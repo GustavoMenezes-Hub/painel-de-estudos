@@ -79,3 +79,10 @@
   display: grid;
   gap: 16px;
 }
+
+@media (width > 850px) {
+  .materias-page__list > .materias-page__item { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .materias-page__list > .materias-page__item p { margin: 0; }
+  .materias-page__detail-link { margin-top: auto; }
+  .resumo-materia dt, .materias-page__item > small { color: var(--texto-secundario, #49637c); }
+}

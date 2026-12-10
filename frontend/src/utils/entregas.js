@@ -30,10 +30,6 @@ export function prazoEntrega(entrega, hoje) {
   return { classe: dias <= 7 ? 'proxima' : 'neutro', texto: 'Faltam ' + dias + ' dias' };
 }
 
-export function rotuloEntrega(entrega, hoje) {
-  return prazoEntrega(entrega, hoje).texto;
-}
-
 export function compararVencimentos(a, b) {
   const concluida = a.situacao === 'realizado';
   if (concluida !== (b.situacao === 'realizado')) return concluida ? 1 : -1;

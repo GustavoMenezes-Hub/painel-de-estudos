@@ -1,6 +1,6 @@
 # Painel de Estudos - Frontend
 
-Base compartilhada em React + TypeScript + Vite para a entrega do Integrante 1.
+Frontend em React, JavaScript e Vite.
 
 ## Executar
 
@@ -12,11 +12,10 @@ O Vite encaminha automaticamente chamadas `/api` para `http://127.0.0.1:3000`.
 
 ## Estrutura compartilhada
 
-- `services/api.ts`: único cliente HTTP, token Bearer e erros.
-- `contexts/AuthContext.tsx`: login, validação de sessão e logout.
-- `routes/ProtectedRoute.tsx`: bloqueio de páginas sem sessão.
-- `layouts/AppLayout.tsx`: menu, cabeçalho e área de conteúdo.
-- `components`: campos, avisos e marca reutilizáveis.
-- `styles/global.css`: tokens e estilos responsivos.
-
-As áreas Painel, Matérias, Entregas, Anotações e Pomodoro estão com páginas provisórias para os integrantes 2 e 3 substituírem sem alterar a estrutura de sessão e navegação.
+- `src/services/api.js`: cliente HTTP, token Bearer e tratamento de erros.
+- `src/contexts/AuthContext.jsx`: login, validação de sessão e logout.
+- `src/routes/ProtectedRoute.jsx`: acesso às páginas autenticadas.
+- `src/layouts/AppLayout.jsx`: navegação, cabeçalho e área de conteúdo.
+- `src/pages`: telas públicas e autenticadas.
+- `src/components`: campos, avisos e componentes reutilizáveis.
+- `src/styles`: estilos globais, temas e ajustes compartilhados.

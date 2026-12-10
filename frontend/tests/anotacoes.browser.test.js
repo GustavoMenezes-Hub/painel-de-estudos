@@ -119,6 +119,12 @@ test('Anotações no navegador com API isolada e relógio controlado', {skip: !p
   await texto.fill(' ');
   await page.clock.runFor(800);
   await page.getByText(/Escreva uma anotação válida/).waitFor();
+  const enderecoDaEdicao = page.url();
+  await page.getByLabel('Filtrar por situação').selectOption('pendente_revisao');
+  assert.equal(page.url(), enderecoDaEdicao);
+  assert.equal(await botao('Continuar editando').count(), 0);
+  assert.equal(await texto.inputValue(), ' ');
+  await page.getByLabel('Filtrar por situação').selectOption('estudada');
   await botao('Editar').first().click();
   await page.clock.runFor(1600);
   await botao('Continuar editando').click();

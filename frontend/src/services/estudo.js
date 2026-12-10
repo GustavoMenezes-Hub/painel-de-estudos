@@ -20,7 +20,7 @@ export function atualizarCamposNota(id, campos) {
 }
 
 export function alterarSituacao(id, situacao) {
-  return api(anotacoesUrl + '/' + id, { method: 'PATCH', body: JSON.stringify({ situacao }) });
+  return atualizarCamposNota(id, { situacao });
 }
 
 export function salvarSessao(id, dados) {

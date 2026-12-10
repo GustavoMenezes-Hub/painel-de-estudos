@@ -20,8 +20,9 @@ test('Painel no Chrome: consultas, conclusão, meta, gráfico, atalhos e temas',
     if(!globalThis.localStorage.getItem(chave))globalThis.localStorage.setItem(chave,JSON.stringify(antigas));
   },{chave,antigas});
   const consultas={}, erros=new Set();
-  const entregas=Array.from({length:8},(_,i)=>({id_entregas:i+1,titulo:i===0?'X'.repeat(100):'Entrega '+(i+1),
-    situacao:'pendente',id_materias:10,data_vencimento:i<4?'2026-12-01':'2026-12-03'}));
+  const vencimentos=['2026-12-01','2026-12-03','2026-12-04'];
+  const entregas=Array.from({length:12},(_,i)=>({id_entregas:i+1,titulo:i===0?'X'.repeat(100):'Entrega '+(i+1),
+    situacao:'pendente',id_materias:10,data_vencimento:vencimentos[Math.floor(i/4)]}));
   const materias=[{id_materias:10,nome:'Matéria'}];
   let patches=0,posts=0, falha=true;
   await page.route('**/*',async rota=>{
@@ -53,15 +54,26 @@ test('Painel no Chrome: consultas, conclusão, meta, gráfico, atalhos e temas',
   const mensagem=s=>page.getByText(s,{exact:true}).first().waitFor();
   const prefs=()=>page.evaluate(k=>JSON.parse(globalThis.localStorage.getItem(k)),chave);
   await page.clock.install({time:new Date('2026-12-03T15:00:00Z')});
-  await abrir();await mensagem('Próximas entregas (4)');await mensagem('Entregas atrasadas (4)');
+  await abrir();
+  await mensagem('Entregas atrasadas (4)');await mensagem('Entregas de hoje (4)');await mensagem('Próximos dias (4)');
   await mensagem('2h');await mensagem('Meta de tempo desativada.');
-  assert.deepEqual(consultas,{'usuarios/me':1,materias:1,entregas:1,pomodoro:1});
+  await mensagem('Nenhuma anotação para revisar.');
+  assert.deepEqual(consultas,{'usuarios/me':1,materias:1,entregas:1,pomodoro:1,anotacoes:1});
   const atrasadas=page.getByRole('region',{name:'Entregas atrasadas'});
+  const totalAberto=page.getByRole('definition').filter({hasText:/^12$/});
+  await totalAberto.waitFor();
   assert.equal(await atrasadas.getByRole('listitem').count(),3);
+  for(const nome of ['Entregas de hoje','Próximos dias']){
+    assert.equal(await page.getByRole('region',{name:nome}).getByRole('listitem').count(),3);
+  }
   const concluir=()=>atrasadas.getByRole('button').first().evaluate(b=>{b.click();b.click();});
   await concluir();await mensagem('Falha ao concluir a entrega. Falha temporária');assert.equal(patches,1);
+  await mensagem('Entregas atrasadas (4)');await totalAberto.waitFor();
+  assert.equal(await atrasadas.getByText('Entrega 4').count(),0);
   falha=false;await concluir();await mensagem('Entrega concluída.');await mensagem('Entregas atrasadas (3)');
   assert.equal(patches,2);assert.equal(consultas.entregas,1);await mensagem('Entrega 4');
+  await page.getByRole('definition').filter({hasText:/^11$/}).waitFor();
+  await mensagem('Entregas de hoje (4)');await mensagem('Próximos dias (4)');
 
   await btn('Configurar meta').click();await campo('Periodicidade').selectOption('diaria');
   assert.equal(await campo('Horas').inputValue(),'2');await btn('Salvar meta').click();
@@ -100,11 +112,72 @@ test('Painel no Chrome: consultas, conclusão, meta, gráfico, atalhos e temas',
   await btn('Salvar meta').click();await mensagem('Não foi possível salvar a meta nas preferências deste navegador.');
   assert.equal((await prefs()).metaFocoMinutos,60);
   erros.add('pomodoro');await page.reload();await mensagem('Erro em pomodoro');await mensagem('Progresso indisponível.');
-  await mensagem('Próximas entregas (4)');assert.equal(await page.locator('.painel-grafico').count(),0);
+  await mensagem('Próximos dias (4)');assert.equal(await page.locator('.painel-grafico').count(),0);
   erros.clear();await btn('Tentar novamente').click();await mensagem('200% da meta');
   erros.add('entregas');await page.reload();await mensagem('Erro em entregas');await mensagem('200% da meta');
   erros.clear();await btn('Tentar novamente').click();await mensagem('Entregas atrasadas (3)');
   const nav=page.getByRole('navigation',{name:'Atalhos do painel'});
+  assert.deepEqual((await nav.getByRole('link').allTextContents()).map(texto=>texto.trim()),
+    ['Nova entrega','Iniciar Pomodoro','Nova matéria','Nova anotação']);
+  assert(await nav.evaluate((elemento) =>
+    Boolean(elemento.compareDocumentPosition(globalThis.document.querySelector('.painel-grupos')) & 4)));
+
+  const situacao=campo('Filtrar por situação');
+  const periodo=campo('Período de vencimento');
+  const titulos=page.locator('.entregas-section__title');
+  for(const [nome,valor,esperados] of [
+    ['Ver entregas atrasadas','anterior',['Entrega 2','Entrega 3','Entrega 4']],
+    ['Ver entregas de hoje','hoje',['Entrega 5','Entrega 6','Entrega 7','Entrega 8']],
+    ['Ver entregas dos próximos dias','7',['Entrega 9','Entrega 10','Entrega 11','Entrega 12']],
+  ]){
+    const caminho='/entregas?situacao=pendente&periodo='+valor;
+    const link=page.getByRole('link',{name:nome,exact:true});
+    assert.equal(await link.getAttribute('href'),caminho);
+    await link.click();await page.waitForURL(base+caminho);
+    await titulos.first().waitFor();
+    assert.equal(await situacao.inputValue(),'pendente');
+    assert.equal(await periodo.inputValue(),valor);
+    assert.deepEqual(await titulos.allTextContents(),esperados);
+    await page.goBack();
+  }
+
+  await page.getByRole('link',{name:'Ver todas as entregas',exact:true}).click();
+  await page.waitForURL(base+'/entregas');
+  await titulos.first().waitFor();
+  assert.equal(await situacao.inputValue(),'');
+  assert.equal(await periodo.inputValue(),'');
+  assert.equal(await titulos.count(),12);
+
+  const recorte=base+'/entregas?situacao=pendente&periodo=hoje';
+  await page.goto(recorte);
+  await btn('Nova entrega').click();
+  await page.waitForURL(recorte+'&nova=1');
+  assert.equal(await situacao.inputValue(),'pendente');
+  assert.equal(await periodo.inputValue(),'hoje');
+  await btn('Cancelar').click();await page.waitForURL(recorte);
+  assert.equal(await periodo.inputValue(),'hoje');
+  await periodo.selectOption('anterior');
+  await situacao.selectOption('realizado');
+  await page.waitForURL(base+'/entregas?situacao=realizado&periodo=anterior');
+  assert.equal(await titulos.count(),1);
+  const leituras=consultas.entregas;
+  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Entregas',exact:true}).click();
+  await page.waitForURL(base+'/entregas');
+  assert.equal(await situacao.inputValue(),'');
+  await page.goBack();
+  assert.equal(await situacao.inputValue(),'realizado');
+  assert.equal(await periodo.inputValue(),'anterior');
+  assert.equal(consultas.entregas,leituras);
+
+  await page.goto(base+'/entregas?situacao=invalida&periodo=99&nova=1');
+  await titulos.first().waitFor();
+  assert.equal(await situacao.inputValue(),'');
+  assert.equal(await periodo.inputValue(),'');
+  assert.equal(await titulos.count(),12);
+  await btn('Limpar filtros').click();
+  await page.waitForURL(base+'/entregas?nova=1');
+  assert(await page.getByRole('form',{name:'Nova entrega'}).isVisible());
+  await abrir();
   for(const [nome,caminho,controle] of [
     ['Nova matéria','/materias?nova=1','Nome'],['Nova entrega','/entregas?nova=1','Título'],
     ['Nova anotação','/anotacoes?editar=nova','Texto da anotação'],['Iniciar Pomodoro','/pomodoro','Foco (minutos)']

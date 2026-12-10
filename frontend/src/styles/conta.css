@@ -20,8 +20,13 @@
 }
 .seguranca { max-width: 640px; min-height: auto; }
 .seguranca fieldset { border: 0; margin: 0; padding: 0; min-width: 0; gap: 18px; }
-.seguranca .input-action { color: #fff; }
+.seguranca .input-action { color: var(--destaque, var(--brand-deep)); }
 .seguranca .btn { justify-self: start; }
+@media (width > 850px) {
+  .panel .field label { font-size: .875rem; }
+  .panel .input-wrap input { height: 48px; border-color: var(--line); border-radius: 10px; }
+  .panel .input-wrap input[aria-invalid="true"] { border-color: var(--danger); }
+}
 @media (max-width: 560px) {
   .app-shell .topbar { padding-inline: 14px; gap: 10px; }
   .app-shell .topbar__title { min-width: 0; padding-inline: 0; }

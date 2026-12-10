@@ -1,17 +1,14 @@
-import { dataLocal, diaCivil, compararVencimentos } from './entregas.js';
+import { dataLocal, diaCivil, selecionarEntregas } from './entregas.js';
 import { sessoesElegiveis } from './indicadoresPomodoro.js';
 
 export function gruposDoPainel(entregas, hoje) {
-  const pendentes = entregas.filter(item => item.situacao === 'pendente').sort(compararVencimentos);
-  const referencia = diaCivil(hoje);
-  const atrasadas = [], proximas = [];
-  for (const item of pendentes) {
-    const dia = diaCivil(item.data_vencimento);
-    if (dia === null) continue;
-    if (dia < referencia) atrasadas.push(item);
-    else if (dia <= referencia + 7) proximas.push(item);
-  }
-  return { atrasadas, proximas, total: pendentes.length };
+  const pendentes = entregas.filter(item => item.situacao === 'pendente');
+  return {
+    atrasadas: selecionarEntregas(pendentes, { periodo: 'anterior' }, hoje),
+    hoje: selecionarEntregas(pendentes, { periodo: 'hoje' }, hoje),
+    proximas: selecionarEntregas(pendentes, { periodo: '7' }, hoje),
+    total: pendentes.length,
+  };
 }
 
 export function progressoEstudos(sessoes, agora) {

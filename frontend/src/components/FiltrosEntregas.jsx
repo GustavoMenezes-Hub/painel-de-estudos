@@ -2,12 +2,9 @@ import { Seletor, SeletorMateria } from './CamposEstudo';
 import { Feedback } from './Feedback';
 import { intervaloInvalido } from '../utils/entregas';
 
-export function FiltrosEntregas({ filtros, setFiltros, materias, materiaFixa, ativos, limpar }) {
+export function FiltrosEntregas({ filtros, alterarFiltro, materias, materiaFixa, ativos, limpar }) {
   function campo(nome) {
-    return { value: filtros[nome], onChange: (event) => {
-      const valor = event.target.value;
-      setFiltros(anterior => ({ ...anterior, [nome]: valor }));
-    } };
+    return { value: filtros[nome], onChange: (event) => alterarFiltro(nome, event.target.value) };
   }
 
   return <fieldset className="entregas-filtros">
@@ -26,7 +23,7 @@ export function FiltrosEntregas({ filtros, setFiltros, materias, materiaFixa, at
       <label className="field">Data final<input type="date" {...campo('fim')} /></label>
     </>}
     {intervaloInvalido(filtros) && <Feedback>A data inicial deve ser anterior ou igual à data final.</Feedback>}
-    {ativos && <div className="entregas-section__actions"><span>Listagem filtrada</span>
+    {limpar && <div className="entregas-section__actions">{ativos && <span>Listagem filtrada</span>}
       <button className="btn secondary" type="button" onClick={limpar}>Limpar filtros</button>
     </div>}
   </fieldset>;

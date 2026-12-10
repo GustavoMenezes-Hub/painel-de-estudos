@@ -115,3 +115,9 @@
 .painel-page__lista p {
   margin-top: 6px;
 }
+
+@media (width > 850px) {
+  .painel-grupos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  }
+}

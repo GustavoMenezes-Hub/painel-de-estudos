@@ -6,11 +6,15 @@ import { concluirEntrega } from '../services/entregas';
 import { useConsulta } from '../hooks/useEstudo';
 import { useHojeLocal } from '../hooks/useHojeLocal';
 import { FiltrosEntregas } from './FiltrosEntregas';
-import { filtrosIniciais, selecionarEntregas, intervaloInvalido, diaCivil, formatarVencimento, prazoEntrega } from '../utils/entregas';
+import { selecionarEntregas, intervaloInvalido, diaCivil, formatarVencimento, prazoEntrega } from '../utils/entregas';
 import { EntregaForm } from './EntregaForm';
 import { Feedback } from './Feedback';
 import { MarcaMateria } from '../components/IdentidadeMateria';
 import './EntregasSection.css';
+
+const situacoesDeFiltro = ['pendente', 'realizado'];
+const periodosDeFiltro = ['anterior', 'hoje', '7', '30', 'personalizado'];
+const filtrosLocaisIniciais = { materia: '', inicio: '', fim: '' };
 
 export function EntregasSection({ materia, disabled, resumo }) {
   const [parametros, setParametros] = useSearchParams();
@@ -22,7 +26,7 @@ export function EntregasSection({ materia, disabled, resumo }) {
   const catalogo = useConsulta('/api/materias');
   const materias = catalogo.dados;
   const travaAcao = useRef(false);
-  const [filtros, setFiltros] = useState(filtrosIniciais);
+  const [filtrosLocais, setFiltrosLocais] = useState(filtrosLocaisIniciais);
   const [erroEntregas, setErroEntregas] = useState('');
   const [entregaEmEdicao, setEntregaEmEdicao] = useState(null);
   const [ocupado, setOcupado] = useState(false);
@@ -51,8 +55,37 @@ export function EntregasSection({ materia, disabled, resumo }) {
   const formularioAberto = entregaEmEdicao !== null || novaEntrega;
   const bloqueado = disabled || ocupado || formularioAberto;
   const hoje = useHojeLocal();
+  const situacao = parametros.get('situacao');
+  const periodo = parametros.get('periodo');
+  const filtros = {
+    ...filtrosLocais,
+    situacao: situacoesDeFiltro.includes(situacao) ? situacao : '',
+    periodo: periodosDeFiltro.includes(periodo) ? periodo : '',
+  };
   const visiveis = selecionarEntregas(entregas ?? [], filtros, hoje);
   const filtrosAtivos = Boolean(filtros.materia || filtros.situacao || filtros.periodo);
+  const temParametrosDeFiltro = parametros.has('situacao') || parametros.has('periodo');
+
+  function alterarFiltro(nome, valor) {
+    if (nome !== 'situacao' && nome !== 'periodo') {
+      setFiltrosLocais(atuais => ({ ...atuais, [nome]: valor }));
+      return;
+    }
+    const proximos = new URLSearchParams(parametros);
+    if (valor) proximos.set(nome, valor);
+    else proximos.delete(nome);
+    setParametros(proximos, { replace: true });
+  }
+
+  function limparFiltros() {
+    setFiltrosLocais(filtrosLocaisIniciais);
+    if (temParametrosDeFiltro) {
+      const proximos = new URLSearchParams(parametros);
+      proximos.delete('situacao');
+      proximos.delete('periodo');
+      setParametros(proximos, { replace: true });
+    }
+  }
   function repetirEntregas() {
     setErroEntregas('');
     setTentativa(n => n + 1);
@@ -157,8 +190,9 @@ export function EntregasSection({ materia, disabled, resumo }) {
         />
       )}
 
-      {entregas && (entregas.length > 0 || filtrosAtivos) && <FiltrosEntregas filtros={filtros} setFiltros={setFiltros}
-        materiaFixa={materia} materias={opcoes} ativos={filtrosAtivos} limpar={() => setFiltros(filtrosIniciais)} />}
+      {entregas && (entregas.length > 0 || filtrosAtivos || temParametrosDeFiltro) && <FiltrosEntregas
+        filtros={filtros} alterarFiltro={alterarFiltro} materiaFixa={materia} materias={opcoes}
+        ativos={filtrosAtivos} limpar={(filtrosAtivos || temParametrosDeFiltro) ? limparFiltros : undefined} />}
       {erroEntregas && <div><Feedback>{erroEntregas}</Feedback>
         {!resumo && <button className="btn secondary" onClick={repetirEntregas}>Tentar carregar entregas novamente</button>}
       </div>}

@@ -2,6 +2,32 @@ import { situacoes } from './estudo.js';
 
 const nomes = new Intl.Collator('pt-BR');
 const ordemSituacoes = Object.keys(situacoes);
+const situacaoRevisao = 'pendente_revisao';
+
+export function idPositivoValido(valor) {
+  return /^[1-9]\d*$/.test(valor) && Number(valor) <= 2147483647;
+}
+
+export function filtrosAnotacoesDaUrl(parametros) {
+  const materia = parametros.get('materia');
+  const situacao = parametros.get('situacao');
+  return {
+    materia: idPositivoValido(materia) ? materia : '',
+    situacao: Object.hasOwn(situacoes, situacao) ? situacao : '',
+  };
+}
+
+export function linkParaRevisao(idMateria) {
+  const parametros = new URLSearchParams();
+  if (idMateria !== undefined) parametros.set('materia', idMateria);
+  parametros.set('situacao', situacaoRevisao);
+  return '/anotacoes?' + parametros;
+}
+
+export function linkParaEstudar({ id_materias, id_anotacoes }) {
+  return `/pomodoro?id_materias=${id_materias}&id_anotacoes=${id_anotacoes}`;
+}
+
 function normalizar(texto) {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 }
@@ -26,6 +52,13 @@ export function listarNotas(notas, materias, { materia, situacao, pesquisa, orde
 
 export function camposNota({ texto, situacao, id_materias }) {
   return { texto, situacao, id_materias };
+}
+
+export function resumoDaRevisao(notas, materias, idMateria) {
+  const pendentes = listarNotas(notas, materias, {
+    materia: idMateria, situacao: situacaoRevisao, pesquisa: '', ordem: 'recentes',
+  });
+  return { total: pendentes.length, previas: pendentes.slice(0, 3) };
 }
 
 export function diferencas(nova, base) {

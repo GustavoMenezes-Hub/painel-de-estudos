@@ -39,7 +39,7 @@ async function requisicao(path, options, token) {
   try { response=await fetch(path,{...opcoesFetch,headers}); }
   catch { throw new ApiError('Não foi possível conectar ao servidor. Verifique se o backend está em execução.',0); }
   if(!response.ok){
-    let body={}; try{body=await response.json()}catch{/* resposta sem JSON */}
+    let body={}; try{body=await response.json()}catch{}
     if(response.status===401 && token && tokenStorage.get()===token){ tokenStorage.clear(); window.dispatchEvent(new Event('session:expired')); }
     const fallback=response.status===503?'O serviço está temporariamente indisponível. Tente novamente em instantes.':`A operação não pôde ser concluída (${response.status}).`;
     throw new ApiError(body.erro||body.mensagem||fallback,response.status);

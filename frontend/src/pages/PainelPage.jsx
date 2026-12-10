@@ -7,14 +7,16 @@ import { EstadoConsulta } from '../components/CamposEstudo';
 import { Feedback } from '../components/Feedback';
 import { MetaFoco } from '../components/MetaFoco';
 import { ProgressoMensal } from '../components/ProgressoMensal';
+import { RevisaoAnotacoes } from '../components/RevisaoAnotacoes';
 import { useAcao, useConsulta } from '../hooks/useEstudo';
 import { useHojeLocal } from '../hooks/useHojeLocal';
 import { concluirEntrega } from '../services/entregas';
+import { anotacoesUrl } from '../services/estudo';
 import { formatarVencimento, prazoEntrega } from '../utils/entregas';
 import { gruposDoPainel, progressoEstudos } from '../utils/progressoEstudos';
 import './PainelPage.css';
 
-function GrupoEntregas({ titulo, lista, vazio, nomes, hoje, ocupado, concluir }) {
+function GrupoEntregas({ titulo, lista, vazio, periodo, textoLink, nomes, hoje, ocupado, concluir }) {
   return <section className="painel-page__pendencias" aria-label={titulo}>
     <h2>{titulo} ({lista.length})</h2>
     {!lista.length ? <p>{vazio}</p> : <ul className="painel-page__lista">
@@ -29,6 +31,7 @@ function GrupoEntregas({ titulo, lista, vazio, nomes, hoje, ocupado, concluir })
         </button>
       </li>)}
     </ul>}
+    <Link className="estudo-link" to={`/entregas?situacao=pendente&periodo=${periodo}`}>{textoLink}</Link>
   </section>;
 }
 
@@ -37,6 +40,7 @@ export function PainelPage() {
   const materias = useConsulta('/api/materias');
   const entregas = useConsulta('/api/entregas');
   const historico = useConsulta('/api/pomodoro');
+  const anotacoes = useConsulta(anotacoesUrl);
   const { recarregar } = historico;
   useEffect(() => {
     // Uma conclusão em outra aba pode ter alterado os totais.
@@ -69,13 +73,27 @@ export function PainelPage() {
     </dl>
     <EstadoConsulta consulta={materias} carregando="Carregando matérias…" />
     <EstadoConsulta consulta={entregas} carregando="Carregando entregas…" />
+    <h2>Atalhos rápidos</h2>
+    {materias.dados?.length === 0 && <p>Para cadastrar uma entrega, primeiro você precisa criar uma matéria. <Link to="/materias?nova=1">Cadastrar matéria</Link></p>}
+    <nav className="painel-page__atalhos" aria-label="Atalhos do painel">
+      {materias.dados?.length ? <Link className="btn primary" to="/entregas?nova=1"><Plus size={18} /> Nova entrega</Link>
+        : <button className="btn primary" disabled>Nova entrega</button>}
+      <Link className="btn primary" to="/pomodoro"><Timer size={18} /> Iniciar Pomodoro</Link>
+      <Link className="btn secondary" to="/materias?nova=1"><Plus size={18} /> Nova matéria</Link>
+      <Link className="btn secondary" to="/anotacoes?editar=nova"><FileText size={18} /> Nova anotação</Link>
+    </nav>
     {acao.erro && <Feedback>Falha ao concluir a entrega. {acao.erro.message}</Feedback>}
     {aviso && <Feedback type="success">{aviso}</Feedback>}
     {grupos && <div className="painel-grupos">
-      <GrupoEntregas {...propriedades} titulo="Entregas atrasadas" lista={grupos.atrasadas} vazio="Nenhuma entrega atrasada." />
-      <GrupoEntregas {...propriedades} titulo="Próximas entregas" lista={grupos.proximas} vazio="Nenhuma entrega próxima." />
+      <GrupoEntregas {...propriedades} titulo="Entregas atrasadas" lista={grupos.atrasadas}
+        vazio="Nenhuma entrega atrasada." periodo="anterior" textoLink="Ver entregas atrasadas" />
+      <GrupoEntregas {...propriedades} titulo="Entregas de hoje" lista={grupos.hoje}
+        vazio="Nenhuma entrega vence hoje." periodo="hoje" textoLink="Ver entregas de hoje" />
+      <GrupoEntregas {...propriedades} titulo="Próximos dias" lista={grupos.proximas}
+        vazio="Nenhuma entrega vence nos próximos sete dias." periodo="7" textoLink="Ver entregas dos próximos dias" />
     </div>}
     <Link className="estudo-link" to="/entregas">Ver todas as entregas</Link>
+    <RevisaoAnotacoes consulta={anotacoes} nomes={nomes} className="painel-page__pendencias" />
     <div className="painel-estudos">
       <section className="painel-page__pendencias" aria-label="Progresso mensal">
         <h2>Foco em sessões concluídas</h2>
@@ -84,14 +102,5 @@ export function PainelPage() {
       </section>
       <MetaFoco progresso={progresso} erroHistorico={historico.erro} />
     </div>
-    <h2>Atalhos rápidos</h2>
-    {materias.dados?.length === 0 && <p>Para cadastrar uma entrega, primeiro você precisa criar uma matéria. <Link to="/materias?nova=1">Cadastrar matéria</Link></p>}
-    <nav className="painel-page__atalhos" aria-label="Atalhos do painel">
-      <Link className="btn primary" to="/materias?nova=1"><Plus size={18} /> Nova matéria</Link>
-      {materias.dados?.length ? <Link className="btn primary" to="/entregas?nova=1"><Plus size={18} /> Nova entrega</Link>
-        : <button className="btn primary" disabled>Nova entrega</button>}
-      <Link className="btn secondary" to="/anotacoes?editar=nova"><FileText size={18} /> Nova anotação</Link>
-      <Link className="btn secondary" to="/pomodoro"><Timer size={18} /> Iniciar Pomodoro</Link>
-    </nav>
   </div>;
 }

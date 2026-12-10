@@ -119,6 +119,28 @@
 .estudo-relogio.encerrada, .estudo-relogio.aguardando { background: #3b506a; }
 .estudo-tempo { max-width: 100%; font-size: clamp(2.4rem, 6vw, 4.75rem); font-variant-numeric: tabular-nums; font-weight: 800; overflow-wrap: anywhere; }
 .estudo-estado { justify-items: start; gap: 8px; }
+.revisao-anotacoes { display: grid; gap: 8px; min-width: 0; }
+.revisao-anotacoes__lista { margin: 0; padding: 0; list-style: none; }
+.revisao-anotacoes__lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.revisao-anotacoes__lista li > div { flex: 1 1 16rem; min-width: 0; }
+.revisao-anotacoes__lista h3 { margin: 0; font-size: 1rem; color: var(--brand-deep); }
+@media (width > 850px) {
+  .estudo :is(select, input[type="search"]) { min-height: 48px; border-radius: 10px; border-color: var(--line); }
+  .estudo .input-wrap input { height: 48px; border-radius: 10px; border-color: var(--line); }
+  .estudo .input-wrap input[aria-invalid="true"] { border-color: var(--danger); }
+  .estudo label.field:has(input[type="search"]) { font-size: .8125rem; font-weight: 700; }
+  .estudo input[type="search"] { font-size: 1rem; font-weight: 400; }
+  .estudo-nota { grid-template-rows: auto auto 1fr auto auto; }
+}
 @media (max-width: 650px) {
   .estudo-colunas { grid-template-columns: 1fr; }
   .estudo-historico li { flex-direction: column; }

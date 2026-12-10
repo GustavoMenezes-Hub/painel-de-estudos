@@ -8,7 +8,7 @@ import { Feedback } from '../components/Feedback';
 import { useAcao, useConsulta } from '../hooks/useEstudo';
 import { alterarSituacao, duplicarAnotacao, anotacoesUrl, excluirAnotacao, materiasUrl } from '../services/estudo';
 import { dataHora, previa, situacoes } from '../utils/estudo';
-import { chaveRascunho, listarNotas } from '../utils/anotacoes';
+import { chaveRascunho, filtrosAnotacoesDaUrl, idPositivoValido, linkParaEstudar, listarNotas } from '../utils/anotacoes';
 import { useAuth } from '../contexts/AuthContext';
 import '../styles/estudo.css';
 
@@ -30,7 +30,7 @@ function Editor({ id, ...props }) {
   return id ? <EdicaoAnotacao anotacao={consulta.dados} {...props} /> : <AnotacaoForm {...props} />;
 }
 
-function CartaoAnotacao({ anotacao, materia, aoEditar, aoAtualizar, aoDuplicar, editavel, acao, bloqueado }) {
+function CartaoAnotacao({ anotacao, materia, aoEditar, aoAtualizar, aoAlterarSituacao, aoDuplicar, editavel, acao, bloqueado }) {
   const { id_anotacoes: id, id_materias, texto, situacao, data_criacao } = anotacao;
   const resumo = previa(texto, 220);
 
@@ -50,12 +50,9 @@ function CartaoAnotacao({ anotacao, materia, aoEditar, aoAtualizar, aoDuplicar, 
       {resumo === texto ? <p className="estudo-texto">{texto}</p> :
         <details><summary className="estudo-texto">{resumo}</summary><p className="estudo-texto">{texto}</p></details>}
       <Seletor label="Alterar situação" value={situacao} disabled={bloqueado || acao.ocupado}
-        onChange={(e) => {
-          const valor = e.target.value;
-          acao.executar(() => alterarSituacao(id, valor), () => aoAtualizar('Situação atualizada.'));
-        }}><OpcoesSituacao /></Seletor>
+        onChange={(e) => aoAlterarSituacao(id, e.target.value)}><OpcoesSituacao /></Seletor>
       <div className="estudo-acoes">
-        <Link className="btn secondary" to={`/pomodoro?id_materias=${id_materias}&id_anotacoes=${id}`}>
+        <Link className="btn secondary" to={linkParaEstudar(anotacao)}>
           <Timer size={16} aria-hidden="true" /> Estudar esta anotação
         </Link>
         <button className="estudo-link" disabled={!editavel || acao.ocupado} onClick={() => aoEditar(id)}><Pencil size={15} />Editar</button>
@@ -67,11 +64,17 @@ function CartaoAnotacao({ anotacao, materia, aoEditar, aoAtualizar, aoDuplicar, 
 }
 
 export function AnotacoesPage() {
-  const [filtroMateria, setFiltroMateria] = useState('');
-  const [filtroSituacao, setFiltroSituacao] = useState('');
   const [parametros, setParametros] = useSearchParams();
+  const filtrosDaUrl = filtrosAnotacoesDaUrl(parametros);
+  const [origemDosFiltros, setOrigemDosFiltros] = useState(filtrosDaUrl);
+  const [filtros, setFiltros] = useState(filtrosDaUrl);
+  // Alterar só o editor na URL preserva os filtros locais e a proteção de saída.
+  if (origemDosFiltros.materia !== filtrosDaUrl.materia || origemDosFiltros.situacao !== filtrosDaUrl.situacao) {
+    setOrigemDosFiltros(filtrosDaUrl);
+    setFiltros(filtrosDaUrl);
+  }
   const pedido = parametros.get('editar');
-  const editor = pedido === 'nova' || /^[1-9]\d*$/.test(pedido) ? pedido : null;
+  const editor = pedido === 'nova' || idPositivoValido(pedido) ? pedido : null;
   function setEditor(valor) {
     const proximos = new URLSearchParams(parametros);
     if (valor) proximos.set('editar', valor);
@@ -86,10 +89,19 @@ export function AnotacoesPage() {
   const materias = useConsulta(materiasUrl);
   const notas = useConsulta(anotacoesUrl);
   const nomes = new Map(materias.dados?.map((item) => [item.id_materias, item.nome]));
+  const filtroMateria = materias.dados && !nomes.has(Number(filtros.materia)) ? '' : filtros.materia;
+  const filtroSituacao = filtros.situacao;
 
   const lista = notas.dados && listarNotas(notas.dados, nomes, { materia: filtroMateria, situacao: filtroSituacao, pesquisa, ordem });
   function incorporar(nota) {
     notas.atualizar([...(notas.dados ?? []).filter(item => item.id_anotacoes !== nota.id_anotacoes), nota]);
+  }
+  function mudarSituacao(id, situacao) {
+    setMensagem('');
+    acaoLista.executar(() => alterarSituacao(id, situacao), salva => {
+      incorporar(salva);
+      setMensagem('Situação atualizada.');
+    });
   }
   function duplicar(original) {
     indicarCopia(null);
@@ -127,7 +139,7 @@ export function AnotacoesPage() {
       </header>
       <EstadoConsulta consulta={materias} carregando="Carregando matérias…" />
       {materias.dados?.length === 0 && <p>Para criar uma anotação, <Link to="/materias?nova=1">cadastre uma matéria</Link>.</p>}
-      {editor !== null && <Editor key={editor} id={editor === 'nova' ? null : editor} materias={materias.dados ?? []}
+      {editor !== null && (editor !== 'nova' || materias.dados) && <Editor key={editor} id={editor === 'nova' ? null : editor} materias={materias.dados ?? []}
         materiaInicial={filtroMateria} aoConfirmar={incorporar} aoCancelar={() => setEditor(null)}
         aoSalvar={() => { setEditor(null); atualizar('Anotação salva.'); }} />}
       {mensagem && <Feedback type="success">{mensagem}</Feedback>}
@@ -140,8 +152,8 @@ export function AnotacoesPage() {
           <option value="situacao">Por situação</option><option value="materia">Por matéria</option>
         </Seletor>
         <SeletorMateria label="Filtrar por matéria" opcaoVazia="Todas as matérias" value={filtroMateria}
-          materias={materias.dados ?? []} onChange={(e) => setFiltroMateria(e.target.value)} />
-        <Seletor label="Filtrar por situação" value={filtroSituacao} onChange={(e) => setFiltroSituacao(e.target.value)}>
+          materias={materias.dados ?? []} onChange={(e) => setFiltros({ ...filtros, materia: e.target.value })} />
+        <Seletor label="Filtrar por situação" value={filtroSituacao} onChange={(e) => setFiltros({ ...filtros, situacao: e.target.value })}>
           <option value="">Todas as situações</option><OpcoesSituacao />
         </Seletor>
         {pesquisa && <button className="estudo-link" onClick={() => pesquisar('')}>Limpar pesquisa</button>}
@@ -152,7 +164,8 @@ export function AnotacoesPage() {
       {lista?.length > 0 && <ul className="estudo-notas" aria-label="Anotações">
         {lista.map((item) => <CartaoAnotacao key={item.id_anotacoes} anotacao={item}
           materia={nomes.get(item.id_materias) ?? 'Matéria #' + item.id_materias}
-          aoDuplicar={duplicar} editavel={editor !== 'nova' && !!materias.dados} acao={acaoLista} aoEditar={abrir} aoAtualizar={atualizar} bloqueado={editor !== null || !materias.dados} />)}
+          aoDuplicar={duplicar} editavel={editor !== 'nova' && !!materias.dados} acao={acaoLista} aoEditar={abrir}
+          aoAtualizar={atualizar} aoAlterarSituacao={mudarSituacao} bloqueado={editor !== null || !materias.dados} />)}
       </ul>}
     </div>
   );

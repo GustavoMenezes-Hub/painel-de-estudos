@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import process from 'node:process';
 import { gruposDoPainel, progressoEstudos, metaValida } from '../src/utils/progressoEstudos.js';
+import { selecionarEntregas } from '../src/utils/entregas.js';
 
 process.env.TZ = 'America/Fortaleza';
 const sessao = (id, inicio, foco, concluida = true, pausa = 5) =>
@@ -9,12 +10,30 @@ const sessao = (id, inicio, foco, concluida = true, pausa = 5) =>
 
 test('grupos do Painel usam a data civil, desempate por ID e totais integrais', () => {
   const datas = ['2026-12-02','2026-12-01','2026-12-01','2026-12-01','2026-12-03','2026-12-04',
-    '2026-12-10','2026-12-10','2026-12-11','2026-02-30',null,'2026-12-02'];
-  const lista = datas.map((v,i)=>({id_entregas:i+1,data_vencimento:v,situacao:i===11?'realizado':'pendente'})).reverse();
-  const grupos = gruposDoPainel(lista,'2026-12-03');
-  assert.equal(grupos.total,11);
-  assert.deepEqual(grupos.atrasadas.map(x=>x.id_entregas),[2,3,4,1]);
-  assert.deepEqual(grupos.proximas.map(x=>x.id_entregas),[5,6,7,8]);
+    '2026-12-10','2026-12-10','2026-12-11','2026-02-30',null,'2026-12-02','2026-12-03',
+    '2026-12-04','2026-12-03'];
+  const lista = datas.map((v,i) => ({
+    id_entregas: i + 1, data_vencimento: v, situacao: [12, 14, 15].includes(i + 1) ? 'realizado' : 'pendente',
+  })).reverse();
+  const hoje = '2026-12-03';
+  const grupos = gruposDoPainel(lista, hoje);
+  const ids = itens => itens.map(item => item.id_entregas);
+  assert.equal(grupos.total, 12);
+  assert.deepEqual(ids(grupos.atrasadas), [2, 3, 4, 1]);
+  assert.deepEqual(ids(grupos.hoje), [5, 13]);
+  assert.deepEqual(ids(grupos.proximas), [6, 7, 8]);
+  for (const [grupo, periodo] of [['atrasadas', 'anterior'], ['hoje', 'hoje'], ['proximas', '7']]) {
+    assert.deepEqual(grupos[grupo], selecionarEntregas(lista, { situacao: 'pendente', periodo }, hoje));
+  }
+  const geral = selecionarEntregas(lista, {}, hoje);
+  for (const id of [9, 10, 11]) assert(ids(geral).includes(id));
+
+  const aposConclusao = gruposDoPainel(lista.map(item => item.id_entregas === 2
+    ? { ...item, situacao: 'realizado' } : item), hoje);
+  assert.equal(aposConclusao.total, 11);
+  assert.deepEqual(ids(aposConclusao.atrasadas), [3, 4, 1]);
+  assert.deepEqual(aposConclusao.hoje, grupos.hoje);
+  assert.deepEqual(aposConclusao.proximas, grupos.proximas);
 });
 
 test('semana cruza o ano e início em UTC pode pertencer ao dia anterior', () => {

@@ -130,7 +130,7 @@ function MateriaDetalhe({ id }) {
         />
       )}
 
-      <EntregasSection materia={materia.dados} disabled={excluindo} resumo={(estado) => <ResumoMateria id={id} {...estado} />} />
+      <EntregasSection materia={materia.dados} disabled={excluindo} resumo={(estado) => <ResumoMateria materia={materia.dados} {...estado} />} />
     </>
   );
 }
