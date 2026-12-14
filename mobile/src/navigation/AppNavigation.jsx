@@ -4,7 +4,6 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Card, Heading, Screen } from '../components/ui.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { ApiValidationScreen } from '../screens/authenticated/ApiValidationScreen.jsx';
 import { DashboardScreen } from '../screens/authenticated/DashboardScreen.jsx';
 import { ModuleScreen } from '../screens/authenticated/ModuleScreen.jsx';
 import { ProfileScreen } from '../screens/authenticated/ProfileScreen.jsx';
@@ -71,11 +70,13 @@ export function AppNavigation() {
 
   return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator screenOptions={{ headerTitleStyle: styles.headerTitle }}>
+      <Stack.Navigator screenOptions={{
+        headerTitleStyle: styles.headerTitle,
+        statusBarStyle: colors.dark ? 'light' : 'dark',
+      }}>
         {state === 'authenticated' ? (
           <Stack.Group navigationKey="authenticated">
             <Stack.Screen name="Principal" component={MainTabs} options={{ headerShown: false }} />
-            <Stack.Screen name="ValidacaoApi" component={ApiValidationScreen} options={{ title: 'Validação da API' }} />
           </Stack.Group>
         ) : (
           <Stack.Group navigationKey="public" screenOptions={{ headerShown: false }}>

@@ -3,10 +3,9 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '../styles/theme.js';
 
-export function Screen({ children, publicScreen = false, bottomInset = false }) {
+export function Screen({ children, publicScreen = false }) {
   const colors = useColors();
   const edges = publicScreen ? ['top', 'right', 'bottom', 'left'] : ['left', 'right'];
-  if (!publicScreen && bottomInset) edges.push('bottom');
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

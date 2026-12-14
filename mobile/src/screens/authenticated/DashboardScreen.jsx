@@ -22,7 +22,6 @@ export function DashboardScreen({ navigation }) {
         <Body>Área reservada para anotações, revisão e Pomodoro.</Body>
         <Button title="Abrir Estudo" variant="secondary" onPress={() => navigation.navigate('Estudo')} />
       </Card>
-      <Button title="Validação da API" variant="secondary" onPress={() => navigation.navigate('ValidacaoApi')} />
     </Screen>
   );
 }

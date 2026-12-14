@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useThemePreference } from '../contexts/ThemeContext.jsx';
 
 export const brand = { blue: '#0758b5', navy: '#052d88', yellow: '#ffea00' };
 
@@ -17,5 +17,5 @@ const dark = {
 };
 
 export function useColors() {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useThemePreference().scheme === 'dark' ? dark : light;
 }
