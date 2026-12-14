@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Painel de Estudos",
+    "slug": "painel-de-estudos-mobile",
+    "version": "1.0.0",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android", "ios"],
+    "android": {
+      "package": "br.com.paineldeestudos.mobile"
+    },
+    "plugins": [
+      "expo-secure-store",
+      ["expo-image-picker", { "microphonePermission": false }],
+      "expo-notifications"
+    ]
+  }
+}
