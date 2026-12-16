@@ -3,9 +3,10 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useColors } from '../styles/theme.js';
 
-export function Screen({ children, publicScreen = false }) {
+export function Screen({ children, publicScreen = false, bottomInset = false }) {
   const colors = useColors();
   const edges = publicScreen ? ['top', 'right', 'bottom', 'left'] : ['left', 'right'];
+  if (bottomInset && !publicScreen) edges.push('bottom');
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -27,21 +28,33 @@ export function Body({ children }) {
   return <Text style={[styles.body, { color: muted }]}>{children}</Text>;
 }
 
-export function Card({ children }) {
+export function Card({ children, onPress, accessibilityLabel }) {
   const colors = useColors();
-  return <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>{children}</View>;
+  const style = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }];
+  if (onPress) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}
+        style={({ pressed }) => [...style, pressed && styles.dim]}>
+        {children}
+      </Pressable>
+    );
+  }
+  return <View style={style}>{children}</View>;
 }
 
 export function Button({ title, onPress, disabled = false, busy = false, variant = 'primary' }) {
   const colors = useColors();
   const secondary = variant === 'secondary';
-  const color = secondary ? colors.primary : colors.onPrimary;
+  const danger = variant === 'danger';
+  const color = danger ? colors.danger : secondary ? colors.primary : colors.onPrimary;
+  const backgroundColor = danger ? colors.dangerSurface : secondary ? colors.surface : colors.primary;
+  const borderColor = danger ? colors.danger : secondary ? colors.border : colors.primary;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy} onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: secondary ? colors.surface : colors.primary, borderColor: secondary ? colors.border : colors.primary },
+        { backgroundColor, borderColor },
         (pressed || disabled) && styles.dim,
       ]}>
       {busy ? <ActivityIndicator color={color} /> : <Text style={[styles.buttonText, { color }]}>{title}</Text>}
@@ -49,7 +62,7 @@ export function Button({ title, onPress, disabled = false, busy = false, variant
   );
 }
 
-export function Field({ label, password = false, ...props }) {
+export function Field({ label, password = false, multiline = false, ...props }) {
   const colors = useColors();
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -57,9 +70,10 @@ export function Field({ label, password = false, ...props }) {
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={[styles.inputBox, { backgroundColor: colors.input, borderColor: focused ? colors.primary : colors.border }]}>
-        <TextInput {...props} accessibilityLabel={label} secureTextEntry={password && !showPassword}
+        <TextInput {...props} accessibilityLabel={label} multiline={multiline} secureTextEntry={password && !showPassword}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          style={[styles.input, { color: colors.text }]} placeholderTextColor={colors.muted} />
+          style={[styles.input, multiline && styles.multilineInput, { color: colors.text }]}
+          placeholderTextColor={colors.muted} />
         {password && (
           <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
             onPress={() => setShowPassword(visible => !visible)} style={styles.passwordToggle}>
@@ -101,6 +115,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '700' },
   inputBox: { minHeight: 50, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  multilineInput: { minHeight: 96, textAlignVertical: 'top' },
   passwordToggle: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
   notice: { padding: 12, borderRadius: 10, fontSize: 14, lineHeight: 20 },
 });

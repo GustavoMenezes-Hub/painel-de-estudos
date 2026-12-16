@@ -4,8 +4,11 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Card, Heading, Screen } from '../components/ui.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { MateriasProvider } from '../contexts/MateriasContext.jsx';
 import { DashboardScreen } from '../screens/authenticated/DashboardScreen.jsx';
+import { MateriaDetailScreen } from '../screens/authenticated/MateriaDetailScreen.jsx';
 import { ModuleScreen } from '../screens/authenticated/ModuleScreen.jsx';
+import { OrganizationScreen } from '../screens/authenticated/OrganizationScreen.jsx';
 import { ProfileScreen } from '../screens/authenticated/ProfileScreen.jsx';
 import { LoginScreen } from '../screens/public/LoginScreen.jsx';
 import { RegisterScreen } from '../screens/public/RegisterScreen.jsx';
@@ -26,7 +29,7 @@ function MainTabs() {
       headerTitleStyle: styles.headerTitle,
     })}>
       <Tabs.Screen name="Painel" component={DashboardScreen} />
-      <Tabs.Screen name="Organizacao" component={ModuleScreen} options={{ title: 'Organização' }} />
+      <Tabs.Screen name="Organizacao" component={OrganizationScreen} options={{ title: 'Organização' }} />
       <Tabs.Screen name="Estudo" component={ModuleScreen} />
       <Tabs.Screen name="Perfil" component={ProfileScreen} />
     </Tabs.Navigator>
@@ -70,13 +73,15 @@ export function AppNavigation() {
 
   return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator screenOptions={{
+      <Stack.Navigator layout={({ children }) => <MateriasProvider>{children}</MateriasProvider>} screenOptions={{
         headerTitleStyle: styles.headerTitle,
         statusBarStyle: colors.dark ? 'light' : 'dark',
       }}>
         {state === 'authenticated' ? (
           <Stack.Group navigationKey="authenticated">
             <Stack.Screen name="Principal" component={MainTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="MateriaDetalhe" component={MateriaDetailScreen}
+              options={{ title: 'Detalhes da matéria', headerBackButtonDisplayMode: 'minimal' }} />
           </Stack.Group>
         ) : (
           <Stack.Group navigationKey="public" screenOptions={{ headerShown: false }}>
