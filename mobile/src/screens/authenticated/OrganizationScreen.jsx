@@ -106,6 +106,7 @@ export function OrganizationScreen({ navigation }) {
           <View style={styles.group}>
             <Heading>Matérias</Heading>
             <Button title="Nova matéria" onPress={abrirFormulario} />
+            <Button title="Ver todas as entregas" variant="secondary" onPress={() => navigation.navigate('Entregas')} />
             <Notice success>{sucesso}</Notice>
             {erro ? (
               <Card>

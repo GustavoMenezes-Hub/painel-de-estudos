@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { EntregasList } from '../components/EntregasList.jsx';
 import { Body, Button, Card, Heading, Screen } from '../components/ui.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { MateriasProvider } from '../contexts/MateriasContext.jsx';
@@ -80,6 +81,8 @@ export function AppNavigation() {
         {state === 'authenticated' ? (
           <Stack.Group navigationKey="authenticated">
             <Stack.Screen name="Principal" component={MainTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="Entregas" component={EntregasList}
+              options={{ headerBackButtonDisplayMode: 'minimal' }} />
             <Stack.Screen name="MateriaDetalhe" component={MateriaDetailScreen}
               options={{ title: 'Detalhes da matéria', headerBackButtonDisplayMode: 'minimal' }} />
           </Stack.Group>

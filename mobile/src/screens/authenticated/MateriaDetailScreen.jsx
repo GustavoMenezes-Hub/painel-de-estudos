@@ -1,6 +1,7 @@
 import { usePreventRemove } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { EntregasList } from '../../components/EntregasList.jsx';
 import { MateriaForm } from '../../components/MateriaForm.jsx';
 import { Body, Button, Card, Heading, Notice, Screen } from '../../components/ui.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
@@ -152,33 +153,35 @@ function MateriaDetalhe({ id, navigation }) {
   const data = Date.parse(materia.data_criacao);
 
   return (
-    <>
-      <Card>
-        <Heading>{materia.nome}</Heading>
-        <Body>{descricao || 'Sem descrição.'}</Body>
-        {Number.isFinite(data) && <Body>Cadastrada em {dataDaMateria.format(data)}</Body>}
-        <Notice success>{sucesso}</Notice>
-        {exclusao === 'fechada' && (
-          <>
-            <Button title="Editar matéria" onPress={() => setEditando(true)} variant="secondary" />
-            <Button title="Excluir matéria" onPress={pedirConfirmacao} variant="danger" />
-          </>
-        )}
-      </Card>
-      {exclusao !== 'fechada' && (
-        <Card>
-          <Heading section>Excluir “{materia.nome}”?</Heading>
-          <Body>As entregas, anotações e sessões de Pomodoro vinculadas também serão excluídas permanentemente.</Body>
-          <Notice>{erroExclusao}</Notice>
-          <Button title="Excluir definitivamente" onPress={excluirMateria} variant="danger" busy={excluindo} />
-          <Button title="Cancelar" onPress={cancelarExclusao} variant="secondary" disabled={excluindo} />
-        </Card>
+    <EntregasList materia={materia} acoesBloqueadas={exclusao !== 'fechada'}>
+      {gerenciandoEntrega => (
+        <>
+          <Card>
+            <Heading>{materia.nome}</Heading>
+            <Body>{descricao || 'Sem descrição.'}</Body>
+            {Number.isFinite(data) && <Body>Cadastrada em {dataDaMateria.format(data)}</Body>}
+            <Notice success>{sucesso}</Notice>
+            {exclusao === 'fechada' && (
+              <>
+                <Button title="Editar matéria" onPress={() => setEditando(true)}
+                  variant="secondary" disabled={gerenciandoEntrega} />
+                <Button title="Excluir matéria" onPress={pedirConfirmacao}
+                  variant="danger" disabled={gerenciandoEntrega} />
+              </>
+            )}
+          </Card>
+          {exclusao !== 'fechada' && (
+            <Card>
+              <Heading section>Excluir “{materia.nome}”?</Heading>
+              <Body>As entregas, anotações e sessões de Pomodoro vinculadas também serão excluídas permanentemente.</Body>
+              <Notice>{erroExclusao}</Notice>
+              <Button title="Excluir definitivamente" onPress={excluirMateria} variant="danger" busy={excluindo} />
+              <Button title="Cancelar" onPress={cancelarExclusao} variant="secondary" disabled={excluindo} />
+            </Card>
+          )}
+        </>
       )}
-      <Card>
-        <Heading section>Entregas</Heading>
-        <Body>As entregas desta matéria serão exibidas aqui em uma próxima etapa.</Body>
-      </Card>
-    </>
+    </EntregasList>
   );
 }
 
