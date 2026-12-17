@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { MateriasProvider } from '../contexts/MateriasContext.jsx';
 import { DashboardScreen } from '../screens/authenticated/DashboardScreen.jsx';
 import { MateriaDetailScreen } from '../screens/authenticated/MateriaDetailScreen.jsx';
-import { ModuleScreen } from '../screens/authenticated/ModuleScreen.jsx';
+import { StudyScreen } from '../screens/authenticated/StudyScreen.jsx';
 import { OrganizationScreen } from '../screens/authenticated/OrganizationScreen.jsx';
 import { ProfileScreen } from '../screens/authenticated/ProfileScreen.jsx';
 import { LoginScreen } from '../screens/public/LoginScreen.jsx';
@@ -31,7 +31,7 @@ function MainTabs() {
     })}>
       <Tabs.Screen name="Painel" component={DashboardScreen} />
       <Tabs.Screen name="Organizacao" component={OrganizationScreen} options={{ title: 'Organização' }} />
-      <Tabs.Screen name="Estudo" component={ModuleScreen} />
+      <Tabs.Screen name="Estudo" component={StudyScreen} />
       <Tabs.Screen name="Perfil" component={ProfileScreen} />
     </Tabs.Navigator>
   );

@@ -73,3 +73,14 @@ Para conferir o acesso ao Flask, abra `http://IP-DO-COMPUTADOR:3000/apidocs/` no
 O responsável cria a branch `mobile` a partir da `FrontendJS` pelo GitHub Desktop. Os integrantes partem do commit-base de `mobile` nas próprias branches. Os dois módulos entram primeiro em `mobile`. Depois de testar tudo junto, a equipe integra `mobile` à `main` para a entrega acadêmica.
 
 Para abrir uma tela de módulo com contexto, passe `idMateria` ou `idAnotacao` nos parâmetros da navegação. O arquivo [BACKEND.md](BACKEND.md) reúne as pendências da API.
+# Módulo Estudo
+
+A aba **Estudo** reutiliza a autenticação, o cliente HTTP e o tema compartilhados e oferece:
+
+- CRUD de anotações com filtro por matéria e situações de revisão;
+- criação de Pomodoro ligado a uma matéria e, opcionalmente, a uma anotação;
+- pausa, retomada e recuperação do cronômetro após o app voltar do segundo plano;
+- notificações locais ao fim do foco e da pausa;
+- conclusão persistida na API e histórico com exclusão.
+
+O upload de imagem de anotação não foi habilitado porque a branch atual do Backend ainda não publica as rotas autenticadas `/api/anotacoes/{id}/imagem`. A interface não simula esse recurso.
