@@ -79,24 +79,22 @@ export function PomodoroSection({ materias, anotacoes }) {
     } },
   ]); }
 
-  if (active) return <View style={styles.group}>
-    <Card><Heading section>{active.phase === 'foco' ? 'Tempo de foco' : 'Pausa'}</Heading>
+  return <View style={styles.group}>
+    {active && <Card><Heading section>{active.phase === 'foco' ? 'Tempo de foco' : 'Pausa'}</Heading>
       <Text accessibilityLiveRegion="polite" style={[styles.timer, { color: colors.primary }]}>{formatTime(remaining)}</Text>
       <Body>{active.running ? 'Cronômetro em andamento' : 'Cronômetro pausado'}</Body>
       <Button title={active.running ? 'Pausar' : 'Retomar'} onPress={toggle} variant="secondary" />
       <Button title="Concluir sessão" onPress={complete} busy={busy} />
-      <Notice>{error}</Notice></Card>
-  </View>;
-
-  return <View style={styles.group}>
+      <Notice>{error}</Notice></Card>}
     <Card><Heading section>Nova sessão</Heading>
+      {active && <Body>Defina os tempos da próxima sessão. Conclua a sessão atual para poder iniciá-la.</Body>}
       <Body>Matéria</Body><ChoiceChips options={matterOptions} value={config.id_materias}
         onChange={id_materias => setConfig(x => ({ ...x, id_materias, id_anotacoes: null }))} />
       <Body>Anotação opcional</Body><ChoiceChips options={noteOptions} value={config.id_anotacoes}
         onChange={id_anotacoes => setConfig(x => ({ ...x, id_anotacoes }))} allowAll allLabel="Nenhuma" />
       <View style={styles.durations}><View style={styles.duration}><Field label="Foco (min)" keyboardType="number-pad" value={config.foco} onChangeText={foco => setConfig(x => ({ ...x, foco }))} /></View>
         <View style={styles.duration}><Field label="Pausa (min)" keyboardType="number-pad" value={config.pausa} onChangeText={pausa => setConfig(x => ({ ...x, pausa }))} /></View></View>
-      <Notice>{error}</Notice><Button title="Iniciar foco" onPress={begin} busy={busy} disabled={!materias.length} />
+      <Notice>{error}</Notice><Button title="Iniciar foco" onPress={begin} busy={busy} disabled={!materias.length || Boolean(active)} />
     </Card>
     <Heading section>Histórico</Heading>
     {!history.length ? <Card><Body>Nenhuma sessão registrada.</Body></Card> : history.map(item => (
