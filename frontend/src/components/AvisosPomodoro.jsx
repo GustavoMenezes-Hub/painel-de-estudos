@@ -49,7 +49,7 @@ function tocar(contexto, limite) {
   });
 }
 
-export function AvisosPomodoro({ chaveSessao, sessao }) {
+export function AvisosPomodoro({ chaveSessao, sessao, atraso = 0, suspenso = false }) {
   const { user } = useAuth();
   const { preferencias, salvar } = usePreferencias();
   const contexto = useRef(null), opcoes = useRef(null);
@@ -93,8 +93,8 @@ export function AvisosPomodoro({ chaveSessao, sessao }) {
 
   const { inicio, duracao_foco_min, duracao_pausa_min } = sessao;
   useEffect(() => {
-    if (opcoes.current.concluida) return;
-    const fimFoco = Date.parse(inicio) + duracao_foco_min * 60000;
+    if (suspenso || opcoes.current.concluida) return;
+    const fimFoco = Date.parse(inicio) + atraso + duracao_foco_min * 60000;
     const fimSessao = fimFoco + duracao_pausa_min * 60000;
     const limites = [{ nome: 'foco', instante: fimFoco }];
     if (duracao_pausa_min > 0) limites.push({ nome: 'pausa', instante: fimSessao });
@@ -136,7 +136,7 @@ export function AvisosPomodoro({ chaveSessao, sessao }) {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', conferir);
     };
-  }, [chaveSessao, inicio, duracao_foco_min, duracao_pausa_min, user.id_usuarios, Notificacao]);
+  }, [chaveSessao, inicio, duracao_foco_min, duracao_pausa_min, atraso, suspenso, user.id_usuarios, Notificacao]);
 
   return <div className="estudo-avisos">
     <div className="estudo-acoes">

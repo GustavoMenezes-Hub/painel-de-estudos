@@ -25,6 +25,40 @@ export function faseSessao(sessao, agora) {
   return { fase: 'encerrada', segundos: 0 };
 }
 
+export function chaveControlePomodoro(idUsuario, idSessao) {
+  return `painel_estudos_cronometro_${idUsuario}_${idSessao}`;
+}
+
+export function controleInicialPomodoro(sessao) {
+  return { inicio: Date.parse(sessao.inicio), situacao: 'andamento', atraso: 0, paradoEm: null };
+}
+
+export function lerControlePomodoro(storage, chave, sessao) {
+  const inicial = controleInicialPomodoro(sessao);
+  const valor = storage.getItem(chave);
+  if (valor === null) return inicial;
+  const salvo = JSON.parse(valor);
+  if (salvo?.inicio !== inicial.inicio) return inicial;
+  if (!['andamento', 'pausada', 'cancelada'].includes(salvo.situacao)
+      || !Number.isFinite(salvo.atraso) || salvo.atraso < 0
+      || (salvo.situacao === 'andamento' ? salvo.paradoEm !== null : !Number.isFinite(salvo.paradoEm))) {
+    throw new Error('O controle salvo do Pomodoro está inválido.');
+  }
+  return salvo;
+}
+
+export function instantePomodoro(controle, agora) {
+  return (controle.paradoEm ?? agora) - controle.atraso;
+}
+
+export function alterarControlePomodoro(controle, situacao, agora) {
+  if (controle.situacao === 'cancelada' || controle.situacao === situacao) return controle;
+  if (situacao === 'andamento') {
+    return { ...controle, situacao, atraso: controle.atraso + Math.max(0, agora - controle.paradoEm), paradoEm: null };
+  }
+  return { ...controle, situacao, paradoEm: controle.paradoEm ?? agora };
+}
+
 export function tempoRestante(segundos) {
   const minutos = Math.floor(segundos / 60);
   return String(minutos).padStart(2, '0') + ':' + String(segundos % 60).padStart(2, '0');
