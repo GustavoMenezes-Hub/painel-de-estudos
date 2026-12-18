@@ -39,6 +39,7 @@ test('Painel no Chrome: consultas, conclusão, meta, gráfico, atalhos e temas',
       if(recurso==='materias')return responder(materias);
       if(recurso==='anotacoes')return responder([]);
       if(recurso==='pomodoro')return responder([{id_pomodoro:1,inicio:'2026-12-03T09:00:00Z',duracao_foco_min:120,concluida:true}]);
+      if(recurso==='painel/resumo')return responder({total_minutos_foco:90,sessoes_concluidas:3,entregas_pendentes:12});
     }
     if(req.method()==='PATCH'&&recurso==='entregas/1'){
       patches++;assert.deepEqual(req.postDataJSON(),{situacao:'realizado'});
@@ -55,10 +56,11 @@ test('Painel no Chrome: consultas, conclusão, meta, gráfico, atalhos e temas',
   const prefs=()=>page.evaluate(k=>JSON.parse(globalThis.localStorage.getItem(k)),chave);
   await page.clock.install({time:new Date('2026-12-03T15:00:00Z')});
   await abrir();
+  await page.getByRole('region',{name:'Resumo do estudo'}).getByText('1h 30min',{exact:true}).waitFor();
   await mensagem('Entregas atrasadas (4)');await mensagem('Entregas de hoje (4)');await mensagem('Próximos dias (4)');
   await mensagem('2h');await mensagem('Meta de tempo desativada.');
   await mensagem('Nenhuma anotação para revisar.');
-  assert.deepEqual(consultas,{'usuarios/me':1,materias:1,entregas:1,pomodoro:1,anotacoes:1});
+  assert.deepEqual(consultas,{'usuarios/me':1,materias:1,entregas:1,pomodoro:1,anotacoes:1,'painel/resumo':1});
   const atrasadas=page.getByRole('region',{name:'Entregas atrasadas'});
   const totalAberto=page.getByRole('definition').filter({hasText:/^12$/});
   await totalAberto.waitFor();

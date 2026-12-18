@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookMarked, CalendarDays, Check, FileText, Plus, Timer } from 'lucide-react';
+import { BookMarked, CalendarDays, Check, CheckCircle2, Clock3, FileText, ListChecks, Plus, Timer } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { MarcaMateria } from '../components/IdentidadeMateria';
 import { EstadoConsulta } from '../components/CamposEstudo';
@@ -35,19 +35,50 @@ function GrupoEntregas({ titulo, lista, vazio, periodo, textoLink, nomes, hoje, 
   </section>;
 }
 
+function formatarMinutos(minutos) {
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const restantes = minutos % 60;
+  return restantes ? `${horas}h ${restantes}min` : `${horas}h`;
+}
+
+function ResumoPainel({ consulta }) {
+  const dados = consulta.dados;
+  return <section className="painel-page__resumo" aria-label="Resumo do estudo">
+    <div className="painel-page__resumo-cabecalho">
+      <div><h2>Resumo do estudo</h2><p>Indicadores calculados para sua conta.</p></div>
+      {consulta.erro && <button type="button" className="btn secondary" onClick={consulta.recarregar}>Tentar novamente</button>}
+    </div>
+    {consulta.erro ? <div className="estudo-estado"><Feedback>{consulta.erro.message}</Feedback></div>
+      : !dados ? <p role="status">Carregando resumo do estudo…</p>
+        : <dl className="painel-page__indicadores">
+          <div><dt><Clock3 size={20} aria-hidden="true" /> Minutos de foco</dt><dd>{formatarMinutos(dados.total_minutos_foco)}</dd></div>
+          <div><dt><CheckCircle2 size={20} aria-hidden="true" /> Sessões concluídas</dt><dd>{dados.sessoes_concluidas}</dd></div>
+          <div><dt><ListChecks size={20} aria-hidden="true" /> Entregas pendentes</dt><dd>{dados.entregas_pendentes}</dd></div>
+        </dl>}
+  </section>;
+}
+
 export function PainelPage() {
   const { user } = useAuth();
+  const resumo = useConsulta('/api/painel/resumo');
   const materias = useConsulta('/api/materias');
   const entregas = useConsulta('/api/entregas');
   const historico = useConsulta('/api/pomodoro');
   const anotacoes = useConsulta(anotacoesUrl);
-  const { recarregar } = historico;
+  const { recarregar: recarregarResumo } = resumo;
+  const { recarregar: recarregarHistorico } = historico;
   useEffect(() => {
     // Uma conclusão em outra aba pode ter alterado os totais.
-    const retornar = () => { if (document.visibilityState === 'visible') recarregar(); };
+    const retornar = () => {
+      if (document.visibilityState === 'visible') {
+        recarregarResumo();
+        recarregarHistorico();
+      }
+    };
     document.addEventListener('visibilitychange', retornar);
     return () => document.removeEventListener('visibilitychange', retornar);
-  }, [recarregar]);
+  }, [recarregarResumo, recarregarHistorico]);
 
   const hoje = useHojeLocal();
   const grupos = entregas.dados && gruposDoPainel(entregas.dados, hoje);
@@ -71,6 +102,7 @@ export function PainelPage() {
       <div><dt><CalendarDays size={20} aria-hidden="true" /> Entregas em aberto</dt>
         <dd>{grupos?.total ?? (entregas.erro ? 'Indisponível' : 'Carregando…')}</dd></div>
     </dl>
+    <ResumoPainel consulta={resumo} />
     <EstadoConsulta consulta={materias} carregando="Carregando matérias…" />
     <EstadoConsulta consulta={entregas} carregando="Carregando entregas…" />
     <h2>Atalhos rápidos</h2>
