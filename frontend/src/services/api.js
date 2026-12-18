@@ -32,7 +32,7 @@ export async function conferirSenhaAtual(usuario, senha, signal) {
 
 async function requisicao(path, options, token) {
   const headers=new Headers(options.headers);
-  if(options.body) headers.set('Content-Type','application/json');
+  if(options.body && !(options.body instanceof globalThis.FormData)) headers.set('Content-Type','application/json');
   if(token) headers.set('Authorization',`Bearer ${token}`);
   let response;
   const { statusEsperado, ...opcoesFetch } = options;

@@ -32,10 +32,17 @@ def especificacao():
                 "concluida": {"type": "boolean", "default": False}, "id_materias": INTEIRO,
                 "id_anotacoes": {**INTEIRO, "x-nullable": True}}
     perfil = {"id_usuarios": INTEIRO, "nome": NOME, "email": EMAIL}
+    indicador = {"type": "integer", "format": "int64", "minimum": 0}
+    resumo_painel = {
+        "total_minutos_foco": indicador,
+        "sessoes_concluidas": indicador,
+        "entregas_pendentes": indicador,
+    }
     definicoes = {
         "Erro": objeto({"erro": TEXTO}, ["erro"]),
         "Mensagem": objeto({"mensagem": TEXTO}, ["mensagem"]),
         "ResumoUsuario": objeto({"id_usuarios": INTEIRO, "nome": NOME}),
+        "ResumoPainel": objeto(resumo_painel, resumo_painel),
         "Login": objeto({"email": EMAIL, "senha": {"type": "string", "format": "password"}}, ["email", "senha"]),
         "Sessao": objeto({"access_token": TEXTO, "token_type": {"type": "string", "enum": ["Bearer"]},
                          "expires_in": {"type": "integer", "example": 86400}, "usuario": objeto(perfil)}),
@@ -43,7 +50,9 @@ def especificacao():
     caminhos = {}
     erros = {400: "Parâmetro ou JSON inválido.", 401: "Autenticação inválida ou expirada.",
              403: "O perfil pertence a outro usuário.", 404: "Recurso indisponível para o usuário.",
-             409: "Duplicidade ou conflito entre registros.", 503: "PostgreSQL indisponível."}
+             409: "Duplicidade ou conflito entre registros.", 413: "Foto acima do limite ou multipart excedido.",
+             415: "A requisição deve usar multipart/form-data.", 500: "Erro interno do servidor.",
+             503: "PostgreSQL indisponível."}
 
     def operacao(rota, metodo, resumo, tag, resposta, status=200, *, corpo=None, publica=False,
                  falhas=(), filtro=False):
@@ -142,10 +151,29 @@ def especificacao():
     operacao("/api/login", "post", "Confere o e-mail e a senha e fornece um token de acesso.", "Autenticação", ref("Sessao"),
              corpo="Login", publica=True, falhas=(400, 401))
     operacao("/api/usuarios/me", "get", "Mostra o perfil do usuário que está usando a API.", "Usuários", ref("Usuario"))
+    rota_foto = "/api/usuarios/me/foto"
+    foto = objeto({"url": {"type": "string", "format": "uri", "x-nullable": True}}, ["url"])
+    operacao(rota_foto, "get", "Fornece uma URL assinada por cinco minutos ou null quando não há foto.", "Usuários", foto)
+    operacao(rota_foto, "put", "Grava ou substitui a foto do usuário.", "Usuários", None, 204, falhas=(400, 413, 415))
+    operacao(rota_foto, "delete", "Remove a foto do usuário, se existir.", "Usuários", None, 204)
+    caminhos[rota_foto]["get"]["responses"]["200"]["headers"] = {
+        "Cache-Control": {"type": "string", "enum": ["no-store"]},
+    }
+    caminhos[rota_foto]["put"].update({
+        "consumes": ["multipart/form-data"],
+        "parameters": [{"name": "foto", "in": "formData", "required": True, "type": "file",
+                        "description": "Imagem PNG, JPEG ou WebP estática de até 2 MiB."}],
+    })
+    for operacao_foto in caminhos[rota_foto].values():
+        operacao_foto["responses"]["503"]["description"] = "PostgreSQL ou armazenamento de fotos indisponível."
     operacao("/api/notas", "get", "Lista as anotações do usuário pelo caminho da primeira entrega.", "Anotações",
              lista("Anotacao"), filtro=True, falhas=(400,))
     operacao("/api/materias/{id_materias}/entregas", "get", "Lista as entregas da matéria escolhida.",
              "Entregas", lista("Entrega"), falhas=(400, 404))
+    operacao("/api/painel/resumo", "get",
+             "Soma os minutos de foco das sessões concluídas e conta as sessões concluídas e as entregas "
+             "pendentes nas matérias do usuário autenticado. Cada indicador retorna zero quando não há registros correspondentes.",
+             "Painel", ref("ResumoPainel"), falhas=(500,))
     return {
         "swagger": "2.0", "info": {
             "title": "API Painel de Estudos", "version": "1.0.0",

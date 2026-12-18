@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Save, Trash2 } from 'lucide-react';
+import { useOutletContext } from 'react-router-dom';
 import { Feedback } from '../components/Feedback';
 import { FormField } from '../components/FormField';
 import { UserAvatar } from '../components/UserAvatar';
@@ -10,6 +11,7 @@ import { api } from '../services/api';
 
 export function ProfilePage() {
   const { user, refresh, logout } = useAuth();
+  const { fotoPerfil } = useOutletContext();
   const [nome, setNome] = useState(user.nome);
   const [email, setEmail] = useState(user.email);
   const [message, setMessage] = useState(null);
@@ -52,8 +54,8 @@ export function ProfilePage() {
   return <div className="profile-grid">
     {message && <div className="span-all"><Feedback type={message.type}>{message.text}</Feedback></div>}
     <form className="panel profile-data" onSubmit={save}>
-      <div className="panel__heading"><div><h2>Dados pessoais</h2><p>A foto fica neste navegador e não é sincronizada entre dispositivos.</p></div>
-        <UserAvatar user={user} editable />
+      <div className="panel__heading"><div><h2>Dados pessoais</h2></div>
+        <UserAvatar user={user} fotoPerfil={fotoPerfil} editable />
       </div>
       <FormField id="profile-name" label="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
       <FormField id="profile-email" label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />

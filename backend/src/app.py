@@ -17,6 +17,7 @@ from src.contrato_api import especificacao
 from src.validacao import IdDaRota, id_postgres
 from src.anotacoes.anotacoes_route import anotacoes_bp
 from src.pomodoro.pomodoro_route import pomodoro_bp
+from src.painel.painel_route import painel_bp
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
@@ -35,6 +36,7 @@ app.register_blueprint(entregas_bp)
 app.register_blueprint(auth_bp)
 app.register_blueprint(anotacoes_bp)
 app.register_blueprint(pomodoro_bp)
+app.register_blueprint(painel_bp)
 
 registrar_error_handlers(app)
 

@@ -52,11 +52,15 @@ export function PomodoroSection({ materias, anotacoes }) {
       const seconds = Number(config.foco) * 60;
       const next = { id: created.id_pomodoro, phase: 'foco', running: true, endAt: Date.now() + seconds * 1000,
         remaining: seconds, focus: Number(config.foco), pause: Number(config.pausa) };
-      await requestNotifications(); await schedule('Fim do foco', 'Hora de fazer uma pausa.', seconds); await persist(next); await loadHistory();
+      await persist(next);
+      if (await requestNotifications()) {
+        await schedule('Fim do foco', 'Hora de fazer uma pausa.', secondsNow(next));
+      }
+      await loadHistory();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   async function toggle() {
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    await cancelNotifications();
     if (active.running) await persist({ ...active, running: false, remaining: secondsNow(active), endAt: null });
     else {
       const next = { ...active, running: true, endAt: Date.now() + active.remaining * 1000 };
@@ -66,7 +70,7 @@ export function PomodoroSection({ materias, anotacoes }) {
   }
   async function complete() {
     setBusy(true); setError('');
-    try { await concluirPomodoro(api, active.id); await Notifications.cancelAllScheduledNotificationsAsync(); await AsyncStorage.removeItem(ACTIVE_KEY); setActive(null); setRemaining(0); await loadHistory(); }
+    try { await concluirPomodoro(api, active.id); await cancelNotifications(); await AsyncStorage.removeItem(ACTIVE_KEY); setActive(null); setRemaining(0); await loadHistory(); }
     catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   function confirmDelete(item) { Alert.alert('Excluir sessão?', 'O registro será removido do histórico.', [
@@ -105,15 +109,32 @@ export function PomodoroSection({ materias, anotacoes }) {
 
 function secondsNow(active) { return active.running ? Math.max(0, Math.ceil((active.endAt - Date.now()) / 1000)) : active.remaining; }
 async function advancePhase(active, setActive, setRemaining) {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelNotifications();
   if (active.phase === 'foco' && active.pause > 0) {
     const seconds = active.pause * 60; const next = { ...active, phase: 'pausa', endAt: Date.now() + seconds * 1000, remaining: seconds };
     await schedule('Fim da pausa', 'Sua próxima sessão de foco pode começar.', seconds); await AsyncStorage.setItem(ACTIVE_KEY, JSON.stringify(next)); setActive(next); setRemaining(seconds);
   } else { const next = { ...active, running: false, remaining: 0, endAt: null }; await AsyncStorage.setItem(ACTIVE_KEY, JSON.stringify(next)); setActive(next); setRemaining(0); }
 }
 async function requestNotifications() {
-  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('pomodoro', { name: 'Pomodoro', importance: Notifications.AndroidImportance.HIGH });
-  const current = await Notifications.getPermissionsAsync(); if (!current.granted) await Notifications.requestPermissionsAsync();
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('pomodoro', {
+        name: 'Pomodoro',
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: 'default',
+      });
+    }
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted || !current.canAskAgain) return current.granted;
+    return (await Notifications.requestPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+async function cancelNotifications() {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch { /* A sessão continua mesmo quando o sistema de avisos está indisponível. */ }
 }
 async function schedule(title, body, seconds) {
   if (seconds < 1) return;
