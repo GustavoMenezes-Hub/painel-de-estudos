@@ -6,10 +6,11 @@ O Painel de Estudos Mobile é o aplicativo do projeto para acompanhar a rotina d
 
 ## Funcionalidades implementadas
 
-- **Conta e sessão.** Você pode se cadastrar, entrar e sair. Ao abrir o app, ele verifica o token salvo com `GET /api/usuarios/me` para restaurar a sessão. Se a API responder com 401 ou você tocar em **Sair**, o app limpa o token e volta ao Login.
-- **Painel.** Os atalhos levam às abas Organização e Estudo, que já estão preparadas para receber os módulos.
-- **Perfil.** Você pode editar o nome e o e-mail e consultar a data de criação da conta, quando a API fornece esse dado.
-- **Aparência.** O app segue o tema do aparelho por padrão. No Perfil, você pode escolher Claro ou Escuro. A escolha vale para todo o app e continua salva ao reabrir.
+O aplicativo tem telas públicas de cadastro e login. Ao abrir o app, a sessão salva é verificada com `GET /api/usuarios/me`. O logout ou uma resposta `401` em uma chamada autenticada encerra a sessão local e leva o usuário à tela de login.
+
+Na área autenticada, o **Painel** oferece atalhos para **Organização** e **Estudo**. Em Organização, o usuário gerencia matérias e entregas, pode abrir os detalhes de uma disciplina e acompanhar prazos e situações. Em Estudo, é possível gerenciar anotações, filtrá-las por matéria e acompanhar as situações de revisão. O Pomodoro permite iniciar, pausar e retomar o cronômetro, receber notificações ao fim dos períodos de foco e pausa e consultar o histórico de sessões.
+
+Em **Perfil**, o usuário pode atualizar nome e e-mail, consultar a data de criação da conta e selecionar, substituir ou remover a foto compartilhada com a versão Web. A tela também reúne as preferências de aparência. O aplicativo segue o tema do aparelho por padrão e guarda a escolha entre sistema, claro e escuro para as próximas sessões.
 
 ## Tecnologias utilizadas
 
@@ -36,7 +37,9 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 EXPO_PUBLIC_API_URL=http://192.168.0.15:3000
 ```
 
-O `mobile/.env` configura o aplicativo. O `.env` da raiz é usado pelo backend. Guarde as credenciais no ambiente do servidor, pois os valores com prefixo `EXPO_PUBLIC_` ficam disponíveis no app.
+O `mobile/.env` configura o aplicativo. O `.env` da raiz é usado pelo backend. A configuração `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e `SUPABASE_AVATAR_BUCKET` pertence ao Flask. Mantenha a chave secreta fora do GitHub e dos frontends, pois os valores com prefixo `EXPO_PUBLIC_` ficam disponíveis no app. Consulte o [guia de instalação](../docs/guia_instalacao.md#supabase-storage-para-a-foto-de-perfil).
+
+O app usa `GET`, `PUT` e `DELETE /api/usuarios/me/foto` com o token da conta. O envio aceita imagens de até 2 MiB. O Flask normaliza a foto para JPEG e a guarda no bucket privado `fotos-perfil` em `usuarios/<id_usuario>/avatar.jpg`. A leitura usa uma URL assinada de cinco minutos.
 
 **Inicie o Flask.** Em outro terminal, a partir da raiz do projeto, execute o comando abaixo. Se já houver um Flask rodando só em `127.0.0.1`, encerre essa instância antes de iniciar a que aceita conexões da rede.
 
@@ -63,24 +66,8 @@ Para conferir o acesso ao Flask, abra `http://IP-DO-COMPUTADOR:3000/apidocs/` no
 - `src/services/api.js` centraliza as chamadas ao Flask. Nos módulos, use o `api` fornecido por `useAuth()`. Ele envia o token nas rotas privadas e aceita JSON, FormData, respostas binárias e HTTP 204.
 - `assets` guarda a marca do app. `tests` contém os testes do cliente HTTP. Rode `npm.cmd test` dentro de `mobile` para executá-los.
 
-## Próximas etapas
+## Comunicação com a API
 
-| Integrante | Tarefa |
-| --- | --- |
-| 2, em `mobile-organizacao` | Implementar matérias e entregas na aba Organização. |
-| 3, em `mobile-estudo` | Implementar anotações, revisão e Pomodoro na aba Estudo. O seletor de imagens e a biblioteca de notificações locais já estão instalados. |
+As telas de Organização consultam `/api/materias` e `/api/entregas`. A área de Estudo utiliza `/api/anotacoes` e `/api/pomodoro`, inclusive para persistir a conclusão das sessões. O detalhe de uma matéria pode abrir a área de Estudo com `idMateria` ou `idAnotacao` como parâmetro da navegação. As anotações são textuais, e o upload de imagem é exclusivo do perfil.
 
-O responsável cria a branch `mobile` a partir da `FrontendJS` pelo GitHub Desktop. Os integrantes partem do commit-base de `mobile` nas próprias branches. Os dois módulos entram primeiro em `mobile`. Depois de testar tudo junto, a equipe integra `mobile` à `main` para a entrega acadêmica.
-
-Para abrir uma tela de módulo com contexto, passe `idMateria` ou `idAnotacao` nos parâmetros da navegação. O arquivo [BACKEND.md](BACKEND.md) reúne as pendências da API.
-# Módulo Estudo
-
-A aba **Estudo** reutiliza a autenticação, o cliente HTTP e o tema compartilhados e oferece:
-
-- CRUD de anotações com filtro por matéria e situações de revisão;
-- criação de Pomodoro ligado a uma matéria e, opcionalmente, a uma anotação;
-- pausa, retomada e recuperação do cronômetro após o app voltar do segundo plano;
-- notificações locais ao fim do foco e da pausa;
-- conclusão persistida na API e histórico com exclusão.
-
-O upload de imagem de anotação não foi habilitado porque a branch atual do Backend ainda não publica as rotas autenticadas `/api/anotacoes/{id}/imagem`. A interface não simula esse recurso.
+O backend também disponibiliza `GET /api/painel/resumo` com os indicadores de foco e entregas pendentes. No Mobile, a aba Painel reúne a saudação e os atalhos para as demais áreas. O [contrato da API no guia geral](../docs/guia_instalacao.md#contrato-da-api) descreve os campos e as respostas dos endpoints.

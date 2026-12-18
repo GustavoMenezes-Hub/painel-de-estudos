@@ -277,9 +277,9 @@ class BackendPostgres(unittest.TestCase):
                  for metodo in regra.methods - {"HEAD","OPTIONS"}}
         documentadas = {(rota,metodo) for rota,metodos in spec["paths"].items() for metodo in metodos}
         self.assertEqual(documentadas,rotas)
-        self.assertEqual(len(documentadas), 33)
+        self.assertEqual(len(documentadas), 37)
         grupos = {op["tags"][0] for metodos in spec["paths"].values() for op in metodos.values()}
-        self.assertEqual(grupos, {"Autenticação", "Usuários", "Matérias", "Entregas", "Anotações", "Pomodoro"})
+        self.assertEqual(grupos, {"Autenticação", "Usuários", "Matérias", "Entregas", "Anotações", "Pomodoro", "Painel"})
         for rota, metodo in rotas:
             operacao = spec["paths"][rota][metodo]
             publica = (rota,metodo) in {("/api/login","post"),("/api/usuarios","post")}

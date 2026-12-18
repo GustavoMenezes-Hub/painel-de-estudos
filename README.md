@@ -2,34 +2,37 @@
 
 ## Sobre o projeto
 
-O **Painel de Estudos** é uma aplicação voltada à organização da rotina acadêmica. A proposta é reunir matérias, atividades, prazos, anotações e sessões de estudo em um único ambiente, ajudando o estudante a visualizar suas responsabilidades e aproveitar melhor o tempo. O projeto combina o acompanhamento das entregas com a técnica Pomodoro, incentivando uma rotina de estudos mais organizada e focada.
+O **Painel de Estudos** reúne informações da rotina acadêmica que costumam ficar dispersas entre calendários, listas de tarefas e anotações. Cada estudante organiza suas matérias, acompanha os prazos das entregas, registra conteúdos para revisão e usa a técnica Pomodoro para planejar períodos de foco e pausa. O sistema pode ser acessado pelo navegador ou pelo aplicativo Mobile com a mesma conta.
 
 ## Funcionalidades
 
-**Usuários e autenticação**: cadastro e login para que cada estudante acesse e gerencie suas próprias informações.
+O estudante pode cadastrar matérias, registrar entregas com data de vencimento e situação, organizar anotações para revisão e acompanhar sessões de foco e pausa. As sessões ficam vinculadas a uma matéria e podem ser associadas a uma anotação da mesma disciplina. A aplicação oferece temporizador Pomodoro, histórico de sessões e acompanhamento de prazos. A API também fornece `GET /api/painel/resumo`, que retorna os minutos de foco, as sessões concluídas e as entregas pendentes da conta autenticada.
 
-**Matérias**: organização das disciplinas, com possibilidade de cadastrar, consultar, atualizar e excluir matérias.
+Web e Mobile oferecem cadastro, login, edição dos dados pessoais e gerenciamento da foto de perfil. A foto pode ser consultada, substituída ou removida pelos dois clientes.
 
-**Entregas e prazos**: registro de atividades vinculadas às matérias, incluindo data de vencimento e situação da entrega.
+## Arquitetura e dados
 
-**Anotações**: criação de notas rápidas por matéria, que podem permanecer pendentes de revisão ou ser marcadas como estudadas.
+O backend usa Python e Flask para autenticar usuários e disponibilizar uma API REST documentada com Flasgger e Swagger. O Frontend Web usa React, React Router e Vite. O aplicativo usa React Native, Expo e React Navigation. Os dois clientes utilizam a mesma API e enviam um token Bearer nas operações protegidas.
 
-**Pomodoro**: registro de sessões de foco e pausa, com duração definida e associação a matérias e, quando aplicável, a anotações.
+O PostgreSQL armazena as entidades **Usuário**, **Matéria**, **Entrega**, **Anotação** e **Pomodoro**. Cada matéria pertence a um usuário e reúne entregas, anotações e sessões. Uma chave estrangeira composta garante que a anotação vinculada a uma sessão pertença à mesma matéria. Consulte o [diagrama da modelagem](docs/modelagem-conceitual.png) e o [guia de instalação](docs/guia_instalacao.md#integridade-e-exclusão) para ver as regras de integridade.
 
-A proposta da interface inclui um painel de prazos com contagem regressiva, um temporizador visual Pomodoro e a possibilidade de iniciar uma sessão de estudo a partir de uma anotação. Esses recursos visuais fazem parte da evolução planejada para o projeto.
+O Supabase Storage guarda as fotos como objetos JPEG no bucket privado `fotos-perfil`, em `usuarios/<id_usuario>/avatar.jpg`. O Flask valida as imagens de até 2 MiB, normaliza o conteúdo e emite URLs assinadas para leitura. A configuração `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e `SUPABASE_AVATAR_BUCKET` fica no ambiente privado do backend. A chave secreta deve ficar fora do GitHub e dos frontends.
 
-## Fluxo de uso
+## Organização do repositório
 
-O estudante começa criando sua conta e cadastrando as matérias do semestre. Conforme surgem provas e trabalhos, registra as entregas e suas datas de vencimento para acompanhar o que precisa ser feito.
-Durante as aulas, pode guardar anotações sobre assuntos que deseja revisar. Mais tarde, utiliza essas notas para organizar sessões de estudo focado, associando o tempo dedicado à disciplina correspondente. Ao finalizar uma atividade ou revisão, atualiza sua situação e mantém um histórico do progresso.
+| Caminho | Conteúdo |
+| --- | --- |
+| [`backend/`](backend/) | API Flask, migrations, dados de demonstração e testes. |
+| [`frontend/`](frontend/) | Interface Web em React. |
+| [`mobile/`](mobile/) | Aplicativo em React Native e Expo. |
+| [`docs/`](docs/) | Guia de instalação e diagrama da modelagem. |
 
-## Tecnologias
+O arquivo [Atividade 1](ativ1.md) registra as decisões da primeira entrega acadêmica.
 
-O backend utiliza **Python**, **Flask** e **PostgreSQL**, com uma **API REST** responsável pela autenticação e pelo gerenciamento dos dados. O contrato da API e os testes de integração acompanham a segunda entrega.
+## Instalação e execução
 
+1. Siga o [guia de instalação](docs/guia_instalacao.md) para preparar o ambiente Python, configurar o PostgreSQL e o Storage, aplicar as migrations e iniciar o Flask na porta `3000`.
+2. Em outro terminal, execute `npm.cmd ci` e `npm.cmd run dev` na pasta `frontend/`. Abra o [Painel de Estudos Web](http://localhost:5173/).
+3. Para executar o aplicativo, siga a [configuração do Mobile](mobile/README.md#como-executar), que inclui o endereço da API na rede local e a abertura pelo Expo Go.
 
-## Executar e verificar a entrega
-
-O [guia de instalação, autenticação e testes](docs/guia_instalacao.md) inclui os comandos para iniciar o servidor e executar a suíte com PostgreSQL isolado. Com a API em execução, o contrato completo está disponível em [Swagger](http://127.0.0.1:3000/apidocs/) e [JSON](http://127.0.0.1:3000/apispec_1.json).
-
-A estrutura e a evolução do banco de dados estão registradas nos scripts de [migrations](backend/migrations/) e na [carga de demonstração](backend/seed.sql).
+Com o Flask ativo, consulte a [documentação Swagger](http://127.0.0.1:3000/apidocs/) ou a [especificação JSON](http://127.0.0.1:3000/apispec_1.json). O [guia de testes](docs/guia_instalacao.md#testes) descreve a execução da suíte com PostgreSQL local e descartável.
