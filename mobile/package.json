@@ -5,7 +5,7 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "start": "expo start --lan --go",
+    "start": "expo start --go",
     "android": "expo start --android",
     "test": "node --test tests/*.test.js"
   },
