@@ -25,6 +25,17 @@ const mensagens = {
   503: 'O serviço está temporariamente indisponível.',
 };
 
+function motivoFalhaFoto(error) {
+  const mensagem = String(error?.message ?? '').toLowerCase();
+  if (mensagem.includes('unsupported formdatapart') || mensagem.includes('unsupported bodyinit') || mensagem.includes('multipart')) return 'multipart incompatível';
+  if (mensagem.includes('permission') || mensagem.includes('access denied') || mensagem.includes('securityexception')) return 'permissão de leitura ou rede';
+  if (mensagem.includes('file') || mensagem.includes('uri') || mensagem.includes('enoent')) return 'arquivo ou URI inacessível';
+  if (mensagem.includes('abort') || mensagem.includes('cancel')) return 'cancelamento';
+  if (mensagem.includes('timeout') || mensagem.includes('timed out')) return 'tempo limite';
+  if (mensagem.includes('network') || mensagem.includes('connect') || mensagem.includes('socket')) return 'transporte de rede';
+  return 'falha nativa não classificada';
+}
+
 export function createApi({
   baseUrl = process.env.EXPO_PUBLIC_API_URL,
   fetchImpl = fetch,
@@ -34,12 +45,19 @@ export function createApi({
   return async function api(path, {
     method = 'GET', body, headers, signal, auth = true, responseType = 'json',
   } = {}) {
-    const base = apiBase(baseUrl);
+    const diagnosticarFoto = path === '/api/usuarios/me/foto';
+    let base;
+    try { base = apiBase(baseUrl); }
+    catch (error) {
+      if (diagnosticarFoto) console.info('[foto][api] endereço da API inválido');
+      throw error;
+    }
     if (!path.startsWith('/api/')) throw new ApiError('Informe um caminho da API Flask iniciado com /api/.');
 
     const requestHeaders = new Headers(headers);
     requestHeaders.delete('Authorization');
     const token = auth ? getToken() : null;
+    if (diagnosticarFoto) console.info('[foto][api] preparação', { method, origem: new URL(base).origin, autenticado: Boolean(token) });
     if (auth && !token) throw new ApiError(mensagens[401], 401);
     if (token) requestHeaders.set('Authorization', `Bearer ${token}`);
 
@@ -60,15 +78,23 @@ export function createApi({
     try {
       let response;
       try {
+        if (diagnosticarFoto) console.info('[foto][api] iniciando fetch', { method, multipart: payload instanceof FormData });
         response = await fetchImpl(base + path, {
           method, headers: requestHeaders, body: payload, signal: controller.signal,
         });
       } catch (error) {
+        const motivo = diagnosticarFoto && motivoFalhaFoto(error);
+        if (diagnosticarFoto) console.info('[foto][api] fetch sem resposta HTTP', {
+          method, motivo: signal?.aborted ? 'cancelamento' : controller.signal.aborted ? 'tempo limite' : motivo,
+        });
         if (signal?.aborted) throw error;
         if (controller.signal.aborted) throw new ApiError('A API demorou a responder. Tente novamente.');
+        if (motivo === 'multipart incompatível') throw new ApiError('Não foi possível preparar o arquivo para envio.');
+        if (motivo === 'arquivo ou URI inacessível') throw new ApiError('Não foi possível ler o arquivo para envio.');
         throw new ApiError('Não foi possível conectar à API. Confira o endereço e a rede Wi-Fi.');
       }
 
+      if (diagnosticarFoto) console.info('[foto][api] resposta HTTP', { method, status: response.status });
       if (!response.ok) {
         const detalhe = await response.json().catch(() => null);
         if (token && response.status === 401) await onUnauthorized(token);

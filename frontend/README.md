@@ -4,11 +4,11 @@ Frontend em React, JavaScript e Vite.
 
 ## Executar
 
-1. Inicie o backend Flask na porta `3000`.
-2. Nesta pasta, execute `npm install`.
-3. Execute `npm run dev` e abra `http://localhost:5173`.
+1. Nesta pasta, execute `npm.cmd ci` para instalar as dependências conforme o lockfile.
+2. Na raiz do projeto, execute `node dev.mjs backend` em um terminal e `node dev.mjs web` em outro. O comando `node dev.mjs` inicia também o Mobile.
+3. Abra [http://localhost:5173/](http://localhost:5173/). Para encerrar os serviços, use `Ctrl+C` em seus terminais.
 
-O Vite encaminha automaticamente chamadas `/api` para `http://127.0.0.1:3000`.
+O Vite encaminha automaticamente chamadas `/api` para `http://127.0.0.1:3000`. A configuração do Flask e do Storage está no [guia de instalação](../docs/guia_instalacao.md).
 
 ## Estrutura compartilhada
 

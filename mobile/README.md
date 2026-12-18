@@ -8,15 +8,16 @@ O Painel de Estudos Mobile é o aplicativo do projeto para acompanhar a rotina d
 
 O aplicativo tem telas públicas de cadastro e login. Ao abrir o app, a sessão salva é verificada com `GET /api/usuarios/me`. O logout ou uma resposta `401` em uma chamada autenticada encerra a sessão local e leva o usuário à tela de login.
 
-Na área autenticada, o **Painel** oferece atalhos para **Organização** e **Estudo**. Em Organização, o usuário gerencia matérias e entregas, pode abrir os detalhes de uma disciplina e acompanhar prazos e situações. Em Estudo, é possível gerenciar anotações, filtrá-las por matéria e acompanhar as situações de revisão. O Pomodoro permite iniciar, pausar e retomar o cronômetro, receber notificações ao fim dos períodos de foco e pausa e consultar o histórico de sessões.
+Na área autenticada, o **Painel** apresenta os indicadores do backend, quantidade de matérias, prazos de entregas, minutos de foco dos últimos sete dias, sessões recentes e anotações pendentes de revisão. Os atalhos levam a **Organização**, onde o usuário gerencia matérias e entregas, e a **Estudo**, onde gerencia anotações e sessões Pomodoro. O cronômetro pode ser iniciado, pausado, retomado, concluído ou excluído, com notificações ao fim dos períodos de foco e pausa. A sessão ativa fica armazenada por conta e sua restauração verifica a existência do registro na API.
 
-Em **Perfil**, o usuário pode atualizar nome e e-mail, consultar a data de criação da conta e selecionar, substituir ou remover a foto compartilhada com a versão Web. A tela também reúne as preferências de aparência. O aplicativo segue o tema do aparelho por padrão e guarda a escolha entre sistema, claro e escuro para as próximas sessões.
+Em **Perfil**, o usuário pode atualizar nome e e-mail, consultar a data de criação da conta e selecionar, substituir ou remover a foto compartilhada com a versão Web. A seção de segurança permite alterar a senha após confirmar a atual e solicita um novo login ao concluir. A tela também reúne as preferências de aparência. O aplicativo segue o tema do aparelho por padrão e guarda a escolha entre sistema, claro e escuro para as próximas sessões.
 
 ## Tecnologias utilizadas
 
 - JavaScript e JSX com React Native e Expo SDK 58.
 - React Navigation para a pilha de telas e as abas.
-- Expo SecureStore para guardar o token e AsyncStorage para guardar o tema.
+- Expo SecureStore para guardar o token e AsyncStorage para guardar o tema e a sessão Pomodoro ativa por conta.
+- Expo ImagePicker e Expo FileSystem para selecionar e enviar a fotografia de perfil.
 - API REST em Flask, compartilhada com o Painel Web.
 
 ## Como executar
@@ -39,22 +40,18 @@ EXPO_PUBLIC_API_URL=http://192.168.0.15:3000
 
 O `mobile/.env` configura o aplicativo. O `.env` da raiz é usado pelo backend. A configuração `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e `SUPABASE_AVATAR_BUCKET` pertence ao Flask. Mantenha a chave secreta fora do GitHub e dos frontends, pois os valores com prefixo `EXPO_PUBLIC_` ficam disponíveis no app. Consulte o [guia de instalação](../docs/guia_instalacao.md#supabase-storage-para-a-foto-de-perfil).
 
-O app usa `GET`, `PUT` e `DELETE /api/usuarios/me/foto` com o token da conta. O envio aceita imagens de até 2 MiB. O Flask normaliza a foto para JPEG e a guarda no bucket privado `fotos-perfil` em `usuarios/<id_usuario>/avatar.jpg`. A leitura usa uma URL assinada de cinco minutos.
+O app usa `GET`, `PUT` e `DELETE /api/usuarios/me/foto` com o token da conta. No Expo SDK 58, a imagem selecionada é aberta como `File` pelo `expo-file-system`. O cliente valida a leitura e o tamanho de até 2 MiB e envia o campo `foto` em `FormData`, deixando o Expo gerar o cabeçalho multipart. O Flask normaliza a foto para JPEG e a guarda no bucket privado `fotos-perfil` em `usuarios/<id_usuario>/avatar.jpg`. A leitura usa uma URL assinada de cinco minutos.
 
-**Inicie o Flask.** Em outro terminal, a partir da raiz do projeto, execute o comando abaixo. Se já houver um Flask rodando só em `127.0.0.1`, encerre essa instância antes de iniciar a que aceita conexões da rede.
-
-```powershell
-Set-Location backend
-..\.venv\Scripts\python.exe -B -m flask --app src.app run --host 0.0.0.0 --port 3000
-```
-
-**Abra o app no Expo Go.** Volte ao terminal da pasta `mobile` e execute:
+**Inicie os servidores.** Retorne à raiz do projeto. Execute o Flask em um terminal e o Expo em outro, ou use o comando conjunto.
 
 ```powershell
-npm.cmd start
+node dev.mjs backend
+node dev.mjs mobile
 ```
 
-Escaneie o QR mostrado no terminal. Se a porta 8081 estiver ocupada, o Expo oferece outra porta e mostra o QR correspondente.
+Para iniciar Backend, Web e Mobile no mesmo terminal, use `node dev.mjs`. O Flask aceita conexões pela rede local na porta `3000`, e o Expo usa a porta `8081`. Se alguma dessas portas estiver ocupada, encerre o servidor anterior antes de iniciar outra instância.
+
+**Abra o app no Expo Go.** Escaneie o QR mostrado no terminal do Expo. Pressione `Ctrl+C` para encerrar os serviços iniciados pelo comando.
 
 Para conferir o acesso ao Flask, abra `http://IP-DO-COMPUTADOR:3000/apidocs/` no navegador do celular, substituindo o endereço pelo seu IPv4. Se a conexão falhar, confira se o firewall do Windows permite a porta 3000 (Flask) e a porta indicada pelo Expo na rede privada.
 
@@ -70,4 +67,4 @@ Para conferir o acesso ao Flask, abra `http://IP-DO-COMPUTADOR:3000/apidocs/` no
 
 As telas de Organização consultam `/api/materias` e `/api/entregas`. A área de Estudo utiliza `/api/anotacoes` e `/api/pomodoro`, inclusive para persistir a conclusão das sessões. O detalhe de uma matéria pode abrir a área de Estudo com `idMateria` ou `idAnotacao` como parâmetro da navegação. As anotações são textuais, e o upload de imagem é exclusivo do perfil.
 
-O backend também disponibiliza `GET /api/painel/resumo` com os indicadores de foco e entregas pendentes. No Mobile, a aba Painel reúne a saudação e os atalhos para as demais áreas. O [contrato da API no guia geral](../docs/guia_instalacao.md#contrato-da-api) descreve os campos e as respostas dos endpoints.
+O Mobile consulta `GET /api/painel/resumo` para os totais de foco, sessões concluídas e entregas pendentes, além das coleções existentes para apresentar os prazos e a evolução dos estudos. O [contrato da API no guia geral](../docs/guia_instalacao.md#contrato-da-api) descreve os campos e as respostas dos endpoints.

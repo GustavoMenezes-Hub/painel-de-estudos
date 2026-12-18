@@ -8,7 +8,7 @@ O **Painel de Estudos** reúne informações da rotina acadêmica que costumam f
 
 O estudante pode cadastrar matérias, registrar entregas com data de vencimento e situação, organizar anotações para revisão e acompanhar sessões de foco e pausa. As sessões ficam vinculadas a uma matéria e podem ser associadas a uma anotação da mesma disciplina. A aplicação oferece temporizador Pomodoro, histórico de sessões e acompanhamento de prazos. A API também fornece `GET /api/painel/resumo`, que retorna os minutos de foco, as sessões concluídas e as entregas pendentes da conta autenticada.
 
-Web e Mobile oferecem cadastro, login, edição dos dados pessoais e gerenciamento da foto de perfil. A foto pode ser consultada, substituída ou removida pelos dois clientes.
+Web e Mobile oferecem cadastro, login, edição dos dados pessoais, alteração de senha e gerenciamento da foto de perfil. A foto pode ser consultada, substituída ou removida pelos dois clientes. O painel Mobile apresenta os indicadores da API, os próximos prazos, as anotações pendentes de revisão e o tempo de foco dos últimos sete dias.
 
 ## Arquitetura e dados
 
@@ -31,8 +31,15 @@ O arquivo [Atividade 1](ativ1.md) registra as decisões da primeira entrega acad
 
 ## Instalação e execução
 
-1. Siga o [guia de instalação](docs/guia_instalacao.md) para preparar o ambiente Python, configurar o PostgreSQL e o Storage, aplicar as migrations e iniciar o Flask na porta `3000`.
-2. Em outro terminal, execute `npm.cmd ci` e `npm.cmd run dev` na pasta `frontend/`. Abra o [Painel de Estudos Web](http://localhost:5173/).
-3. Para executar o aplicativo, siga a [configuração do Mobile](mobile/README.md#como-executar), que inclui o endereço da API na rede local e a abertura pelo Expo Go.
+Siga o [guia de instalação](docs/guia_instalacao.md) para preparar o ambiente Python, instalar as dependências Web e Mobile, configurar os arquivos `.env` e preparar o banco da aplicação. Depois, execute um dos comandos abaixo na raiz do repositório, pelo PowerShell ou terminal do VS Code.
+
+| Comando | Serviço |
+| --- | --- |
+| `node dev.mjs backend` | Flask na porta `3000`. |
+| `node dev.mjs web` | Web em [http://localhost:5173/](http://localhost:5173/). |
+| `node dev.mjs mobile` | Expo Go na porta `8081`. |
+| `node dev.mjs` | Backend, Web e Mobile simultaneamente. |
+
+Use `Ctrl+C` para encerrar os serviços iniciados pelo comando. Para o Mobile, siga a [configuração da rede local](mobile/README.md#como-executar) e escaneie o QR code do Expo.
 
 Com o Flask ativo, consulte a [documentação Swagger](http://127.0.0.1:3000/apidocs/) ou a [especificação JSON](http://127.0.0.1:3000/apispec_1.json). O [guia de testes](docs/guia_instalacao.md#testes) descreve a execução da suíte com PostgreSQL local e descartável.

@@ -10,7 +10,13 @@ python -m venv .venv
 python -m pip install -r backend/requirements.txt
 ```
 
-Em uma instalação nova, crie o banco `painel_estudos` no PostgreSQL e copie [`backend/.env.example`](../backend/.env.example) para `.env` na raiz. Preencha `DATABASE_URL` com a conexão do banco que será usado pela aplicação e `SECRET_KEY` com uma chave privada aleatória. O usuário PostgreSQL precisa ter permissão para aplicar as migrations nesse banco. O comando abaixo gera uma chave. Guarde a mesma chave entre reinícios para manter a validade dos tokens.
+Em uma instalação nova, crie o banco `painel_estudos` no PostgreSQL e prepare o `.env` na raiz a partir de [`backend/.env.example`](../backend/.env.example). O comando preserva o arquivo local caso ele já exista.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item backend/.env.example .env }
+```
+
+Preencha `DATABASE_URL` com a conexão do banco que será usado pela aplicação e `SECRET_KEY` com uma chave privada aleatória. O usuário PostgreSQL precisa ter permissão para aplicar as migrations nesse banco. O comando abaixo gera uma chave. Guarde a mesma chave entre reinícios para manter a validade dos tokens.
 
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -18,7 +24,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 ### Supabase Storage para a foto de perfil
 
-Crie um bucket privado chamado `fotos-perfil` no projeto Supabase destinado à aplicação. Configure as variáveis no ambiente privado do Flask.
+Crie um bucket privado chamado `fotos-perfil` no projeto Supabase destinado à aplicação. Configure as variáveis no `.env` da raiz ou no ambiente do terminal que iniciará o Flask.
 
 | Variável | Valor esperado |
 | --- | --- |
@@ -26,14 +32,15 @@ Crie um bucket privado chamado `fotos-perfil` no projeto Supabase destinado à a
 | `SUPABASE_SECRET_KEY` | Chave secreta do projeto com prefixo `sb_secret_`. |
 | `SUPABASE_AVATAR_BUCKET` | Nome do bucket privado `fotos-perfil`. |
 
-A chave secreta é usada exclusivamente pelo Flask. Mantenha-a fora do GitHub e dos frontends Web e Mobile, inclusive das variáveis `EXPO_PUBLIC_*`. O backend aceita PNG, JPEG e WebP estáticos de até 2 MiB, normaliza para JPEG de até 512 × 512 e grava em `usuarios/<id_usuario>/avatar.jpg` no bucket privado. O caminho é derivado da conta autenticada.
+A chave secreta é usada exclusivamente pelo Flask. Mantenha-a fora do GitHub e dos frontends Web e Mobile, inclusive das variáveis `EXPO_PUBLIC_*`. O `.gitignore` protege os arquivos `.env` locais. Reinicie o Flask após configurar o Storage. Se a configuração estiver ausente ou inválida, a rota da fotografia retorna `503`. O backend aceita PNG, JPEG e WebP estáticos de até 2 MiB, normaliza para JPEG de até 512 × 512 e grava em `usuarios/<id_usuario>/avatar.jpg` no bucket privado. O caminho é derivado da conta autenticada.
 
-## Banco e servidor
+## Preparação do banco
+
+Em uma instalação nova ou que precise aplicar migrations pendentes, execute o comando com o banco de aplicação já configurado.
 
 ```powershell
 cd backend
 python migrate.py
-python -m flask --app src.app run --host 127.0.0.1 --port 3000
 ```
 
 O migrador registra os arquivos aplicados em `schema_migrations` e executa as operações pendentes em uma transação. Para atualizar uma instalação antiga que tenha usuários sem hash de senha, execute `python migrate.py --recuperar-contas`. O terminal solicita uma nova senha para cada conta pendente.
@@ -48,17 +55,16 @@ Após as migrations, execute `python seed.py` dentro de `backend`. A seed cria u
 
 A conta recebe cinco matérias, quatro entregas, três anotações e duas sessões Pomodoro. Se o e-mail já existir, a seed preserva a conta, a senha e os registros associados. As credenciais da tabela são públicas e destinadas à demonstração.
 
-## Frontend Web
+## Dependências do Frontend Web
 
-Com o Flask ativo na porta `3000`, abra outro terminal na raiz do projeto e execute:
+Na raiz do projeto, execute:
 
 ```powershell
 Set-Location frontend
 npm.cmd ci
-npm.cmd run dev
 ```
 
-Abra o [Painel de Estudos Web](http://localhost:5173/). O Vite encaminha as requisições iniciadas por `/api` ao Flask em `http://127.0.0.1:3000`.
+O Vite encaminha as requisições iniciadas por `/api` ao Flask em `http://127.0.0.1:3000`.
 
 ## Aplicativo Mobile
 
@@ -70,14 +76,22 @@ npm.cmd ci
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Preencha `EXPO_PUBLIC_API_URL` em `mobile/.env` com o endereço do Flask na rede local, por exemplo `http://192.168.0.15:3000`, sem o sufixo `/api`. Para aceitar conexões do celular, inicie o Flask em outro terminal a partir da raiz. Se já houver um Flask ativo na porta `3000`, encerre essa instância antes.
+Preencha `EXPO_PUBLIC_API_URL` em `mobile/.env` com o endereço do Flask na rede local, por exemplo `http://192.168.0.15:3000`, sem o sufixo `/api`. Esse arquivo é usado pelo Expo, e os valores com prefixo `EXPO_PUBLIC_` ficam disponíveis no aplicativo.
 
-```powershell
-Set-Location backend
-..\.venv\Scripts\python.exe -B -m flask --app src.app run --host 0.0.0.0 --port 3000
-```
+## Inicialização dos serviços
 
-De volta ao terminal em `mobile/`, execute `npm.cmd start` e escaneie o QR code pelo Expo Go. Consulte o [README Mobile](../mobile/README.md) para verificar a conectividade e a organização das telas.
+Com os ambientes e as dependências preparados, abra o PowerShell ou o terminal do VS Code na raiz de `painel-de-estudos` e escolha o comando adequado.
+
+| Comando | Serviço |
+| --- | --- |
+| `node dev.mjs backend` | Flask na porta `3000`, acessível pela rede local. |
+| `node dev.mjs web` | Vite na porta `5173`, acessível pelo próprio computador. |
+| `node dev.mjs mobile` | Expo na porta `8081`, em modo LAN e Expo Go. |
+| `node dev.mjs todos` ou `node dev.mjs` | Os três serviços simultaneamente. |
+
+O script utiliza o Python da `.venv` e as dependências instaladas em cada cliente, iniciando os processos em suas respectivas pastas. O Backend carrega o `.env` da raiz e o Mobile carrega `mobile/.env`. O script verifica a disponibilidade das portas e não encerra servidores que já estejam rodando antes da sua execução. No modo conjunto, as mensagens do Flask e do Vite recebem identificadores e o terminal fica interativo para o Expo. Use `Ctrl+C` para encerrar o conjunto ou o serviço iniciado individualmente.
+
+Abra o [Painel de Estudos Web](http://localhost:5173/) e, no celular conectado à mesma rede privada, escaneie o QR code do Expo Go. Se a conexão do aparelho falhar, confira o endereço configurado em `mobile/.env` e o firewall do Windows. Consulte o [README Mobile](../mobile/README.md) para verificar a conectividade e a organização das telas.
 
 ## Contrato da API
 
@@ -105,6 +119,8 @@ O [Swagger](http://127.0.0.1:3000/apidocs/) e a [especificação JSON](http://12
 | `GET /api/usuarios/me/foto` | `200` com `{"url": "…"}` para leitura por cinco minutos, ou `{"url": null}` quando a foto não existe. |
 | `PUT /api/usuarios/me/foto` | Recebe `multipart/form-data` com o campo `foto`, grava ou substitui a imagem e retorna `204`. |
 | `DELETE /api/usuarios/me/foto` | Remove a imagem da conta e retorna `204`, inclusive se já estiver ausente. |
+
+No Mobile, o `expo-image-picker` retorna a URI da imagem selecionada. O `File` de `expo-file-system` permite conferir o arquivo e enviá-lo no campo `foto` do `FormData`, com o multipart gerado pelo `fetch` do Expo SDK 58. A URL assinada fica em memória nos clientes.
 
 As rotas de imagem acima atendem exclusivamente ao perfil. As anotações usam campos de texto, situação e matéria. O contrato atual também não documenta limite de tentativas ou resposta `429` nas rotas de login e cadastro.
 

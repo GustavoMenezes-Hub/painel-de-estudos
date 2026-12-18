@@ -59,6 +59,33 @@ test('entrega FormData ao fetch para gerar a boundary e aceita respostas binári
   assert.deepEqual([...new Uint8Array(bytes)], [9, 8, 7]);
 });
 
+test('upload de foto preserva multipart e Bearer e diagnostica a rejeição antes do HTTP sem expor dados', async t => {
+  const logs = [];
+  t.mock.method(console, 'info', (...args) => logs.push(args));
+  const rota = '/api/usuarios/me/foto';
+  const segredo = 'token-ficticio-confidencial';
+  const uri = 'file:///pasta-privada/foto.jpg';
+  const dados = new FormData();
+  dados.append('foto', new Blob(['imagem'], { type: 'image/jpeg' }), 'foto.jpg');
+  let falhar = true;
+  const api = createApi({ baseUrl, getToken: () => segredo, fetchImpl: async (url, request) => {
+    assert.equal(url, baseUrl + 'api/usuarios/me/foto');
+    assert.equal(request.method, 'PUT');
+    assert.equal(request.headers.get('Authorization'), 'Bearer ' + segredo);
+    assert.equal(request.headers.has('Content-Type'), false);
+    assert.equal(request.body, dados);
+    if (falhar) throw new Error(`Unsupported FormDataPart implementation: ${uri} ${segredo}`);
+    return new Response(null, { status: 204 });
+  } });
+  await assert.rejects(api(rota, { method: 'PUT', body: dados }), { message: 'Não foi possível preparar o arquivo para envio.' });
+  falhar = false;
+  await api(rota, { method: 'PUT', body: dados });
+  assert.ok(logs.some(([mensagem, detalhe]) => mensagem.includes('sem resposta HTTP') && detalhe.motivo === 'multipart incompatível'));
+  assert.ok(logs.some(([mensagem, detalhe]) => mensagem.includes('resposta HTTP') && detalhe.status === 204));
+  assert.ok(!JSON.stringify(logs).includes(segredo));
+  assert.ok(!JSON.stringify(logs).includes(uri));
+});
+
 test('401 autenticado entrega o token rejeitado ao contexto e login inválido preserva a sessão do contexto', async () => {
   const expirados = [];
   const api = createApi({ baseUrl, getToken: () => 'rejeitado',
